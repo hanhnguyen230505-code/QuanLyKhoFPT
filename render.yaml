@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: quan-ly-kho-fpt
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        sync: false

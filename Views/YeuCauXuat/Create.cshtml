@@ -1,0 +1,344 @@
+@model QuanLyKhoFPT.Models.YeuCauXuat
+@{
+    ViewData["Title"] = "Gửi yêu cầu xuất thiết bị";
+    var thietBis = ViewBag.ThietBis as List<QuanLyKhoFPT.Models.ThietBi> ?? new();
+    var khachHangs = ViewBag.KhachHangs as List<QuanLyKhoFPT.Models.KhachHang> ?? new();
+    var ktvNames = ViewBag.KtvNames as Dictionary<string, string> ?? new();
+    int? maKHSelected = ViewBag.MaKHSelected as int?;
+    int initialMaTB = Model.MaTB ?? 0;
+    string? comboSelected = ViewBag.ComboSelected as string;
+    string nextCode = ViewBag.NextMaHopDong as string ?? "HĐ HN-2026-0001";
+    string? lastApprovedCode = ViewBag.LastApprovedCode as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Yêu cầu xuất thiết bị đi lắp đặt</h3>
+            <div class="d-flex gap-2">
+                <a asp-controller="KhachHang" asp-action="Index" class="btn btn-outline-primary btn-sm">DS Khách hàng</a>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Danh sách yêu cầu</a>
+            </div>
+        </div>
+
+        <div class="card card-panel">
+            <div class="card-body p-4">
+                <div class="alert alert-info py-2 small mb-3">
+                    Hỗ trợ chọn <strong>nhiều thiết bị cùng lúc (Combo)</strong>. Chọn khách hàng gợi ý hoặc tự nhập khách hàng mới, sau khi gửi thông báo sẽ chuyển ngay tới <strong>Thủ kho</strong>.
+                </div>
+
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="selectKhachHang" class="form-label fw-semibold mb-0">
+                                Gợi ý khách hàng có sẵn <span class="text-muted fw-normal">(hoặc tự nhập bên dưới)</span>
+                            </label>
+                            <a asp-controller="KhachHang" asp-action="Create" class="small text-decoration-none">+ Quản lý / Thêm KH</a>
+                        </div>
+                        <select id="selectKhachHang" class="form-select">
+                            <option value="">-- Tự điền thông tin khách hàng bên dưới --</option>
+                            @foreach (var kh in khachHangs)
+                            {
+                                var ktvLabel = (!string.IsNullOrEmpty(kh.TaiKhoanKTVPhuTrach) && ktvNames.TryGetValue(kh.TaiKhoanKTVPhuTrach, out var kName))
+                                    ? kName
+                                    : "Chưa phân công";
+                                <option value="@kh.MaKH" selected="@(maKHSelected == kh.MaKH)">
+                                    @kh.MaHopDong - @kh.HoTen (@kh.GoiCuoc) [@ktvLabel]
+                                </option>
+                            }
+                        </select>
+                        <div id="customerCard" class="mt-2 p-3 bg-light border rounded small d-none"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="chkNewCustomer" name="luuKhachHangMoi" value="true" />
+                            <label class="form-check-label fw-semibold small" for="chkNewCustomer">
+                                Tự nhập khách hàng mới &amp; lưu vào danh sách khách hàng
+                            </label>
+                        </div>
+                        <div id="newCustomerBox" class="p-3 bg-light border rounded d-none">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-semibold">Mã hợp đồng (gợi ý tiếp theo)</label>
+                                    <input type="text" name="maHopDongMoi" value="@nextCode" class="form-control form-control-sm fw-semibold text-primary" />
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-semibold">Tên khách hàng *</label>
+                                    <input type="text" name="hoTenMoi" class="form-control form-control-sm" placeholder="VD: Nguyễn Văn B" />
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-semibold">Số điện thoại *</label>
+                                    <input type="text" name="sdtMoi" class="form-control form-control-sm" placeholder="VD: 0912 345 678" />
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-semibold">Gói cước triển khai</label>
+                                    <input type="text" name="goiCuocMoi" class="form-control form-control-sm" placeholder="VD: Sky Wi-Fi 6 / SpeedX2..." />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label small fw-semibold">Địa chỉ lắp đặt *</label>
+                                <input type="text" name="diaChiMoi" class="form-control form-control-sm" placeholder="Số nhà, đường, quận/huyện..." />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                            <label class="form-label fw-semibold mb-0">Danh sách thiết bị cần xuất (Combo TB01–TB09)</label>
+                            <button type="button" class="btn btn-outline-success btn-sm" id="btnAddDeviceRow">
+                                + Thêm thiết bị (Combo)
+                            </button>
+                        </div>
+
+                        <div class="mb-2 d-flex flex-wrap gap-1 align-items-center">
+                            <span class="small text-muted me-1">Combo gợi ý nhanh:</span>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('giga')">Giga/Sky (TB01)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('giga_f1')">Giga F1 (TB01+TB02)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('sky_f2')">Sky F2 (TB01+2&times;TB02)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('combo_tv')">Combo TV cũ (TB01+TB02+TB07)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('cam_play4')">Cửa hàng (TB01+TB08)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('cam_iq4s')">Ngoài trời (TB01+TB09)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('speedx2')">SpeedX2 (TB03+TB04)</button>
+                            <button type="button" class="badge bg-light text-dark border demo-chip" onclick="applyCombo('speedx10')">SpeedX10 (TB05+TB06)</button>
+                        </div>
+                        <div id="comboPriceHint" class="alert alert-light border py-2 px-3 small mb-2 d-none"></div>
+
+                        <div class="table-responsive border rounded">
+                            <table class="table table-sm mb-0 align-middle" id="comboTable">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-2">Thiết bị</th>
+                                        <th style="width: 115px;">Số lượng</th>
+                                        <th>Tồn kho hiện có</th>
+                                        <th style="width: 60px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="comboBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label asp-for="TenKTV" class="form-label fw-semibold"></label>
+                            <input asp-for="TenKTV" class="form-control" placeholder="VD: Nguyễn Văn Minh (KTV)" />
+                            <span asp-validation-for="TenKTV" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-7" id="khachHangHopDongGroup">
+                            <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+                                <label asp-for="KhachHangHopDong" class="form-label fw-semibold mb-0"></label>
+                                <button type="button" class="badge bg-light text-primary border demo-chip" id="btnUseNextCode"
+                                        title="@(lastApprovedCode != null ? $"Đơn vừa duyệt: {lastApprovedCode}" : "Chèn mã đơn hàng tiếp theo")">
+                                    + Chèn mã tiếp theo: <strong>@nextCode</strong>
+                                </button>
+                            </div>
+                            <input asp-for="KhachHangHopDong" id="inputKhachHangHopDong" class="form-control"
+                                   placeholder="VD: @nextCode - Tên KH - SĐT (Địa chỉ lắp đặt)" />
+                            <span asp-validation-for="KhachHangHopDong" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="LyDoGhiChu" class="form-label fw-semibold"></label>
+                        <textarea asp-for="LyDoGhiChu" id="inputLyDoGhiChu" class="form-control" rows="2"
+                                  placeholder="VD: Triển khai gói Combo Sky Wi-Fi 6 + Box T650..."></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-fpt px-4">Gửi yêu cầu tới Thủ kho</button>
+                        <a asp-action="Index" class="btn btn-light border">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const devices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                thietBis.Select(t => new { maTB = t.MaTB, code = string.IsNullOrWhiteSpace(t.MaCode) ? $"TB{t.MaTB:D2}" : t.MaCode, tenTB = t.TenTB, ton = t.SoLuongTon, dvt = t.DonViTinh })
+            ));
+            const deviceMap = Object.fromEntries(devices.map(d => [String(d.maTB), d]));
+            const deviceByCode = Object.fromEntries(devices.map(d => [d.code, d]));
+
+            const comboPresets = {
+                giga:     { items: [['TB01', 1]], label: 'Giga / Sky (TB01)', hint: 'Cước tham khảo: Từ 195.000đ/tháng | Hòa mạng: 299.000đ — Phù hợp phòng trọ, nhà 1 tầng ít vách.' },
+                giga_f1:  { items: [['TB01', 1], ['TB02', 1]], label: 'Giga F1 (TB01 + TB02)', hint: 'Cước tham khảo: 215.000đ – 220.000đ/tháng | Hòa mạng: 399.000đ — Phù hợp nhà 2 tầng, nhiều phòng ngủ.' },
+                sky_f2:   { items: [['TB01', 1], ['TB02', 2]], label: 'Sky F2 (TB01 + 2×TB02)', hint: 'Cước tham khảo: 230.000đ/tháng | Hòa mạng: 399.000đ — Nhà rộng 2–3 tầng, phủ đều chưa cần Wi-Fi 7.' },
+                combo_tv: { items: [['TB01', 1], ['TB02', 1], ['TB07', 1]], label: 'Combo Giga F1 / Sky F1 + Box T650', hint: 'Cước tham khảo: 220.000đ – 239.000đ/tháng | Hòa mạng: 399.000đ — Dành cho TV đời cũ (bỏ TB07 nếu Smart TV chạy ổn).' },
+                cam_play4:{ items: [['TB01', 1], ['TB08', 1]], label: 'Giga + Camera Play 4 (TB01 + TB08)', hint: 'Cước từ 195.000đ + gói Cloud | Hòa mạng 299.000đ + 500.000đ/máy cam.' },
+                cam_iq4s: { items: [['TB01', 1], ['TB09', 1]], label: 'Giga + Camera IQ 4S (TB01 + TB09)', hint: 'Cước từ 195.000đ + gói Cloud | Hòa mạng 299.000đ + 500.000đ/máy cam.' },
+                speedx2:  { items: [['TB03', 1], ['TB04', 1]], label: 'SpeedX2 Wi-Fi 7 (TB03 + TB04)', hint: 'Cước tham khảo: từ 999.000đ/tháng | Hòa mạng báo theo khảo sát tuyến — Văn phòng nhỏ, studio tải nặng.' },
+                speedx10: { items: [['TB05', 1], ['TB06', 1]], label: 'SpeedX10 Wi-Fi 7 (TB05 + TB06)', hint: 'Cước tham khảo: tới 1.690.000đ/tháng | Hòa mạng báo theo khảo sát tuyến.' }
+            };
+
+            const customerData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                khachHangs.ToDictionary(k => k.MaKH, k => new
+                {
+                    maHopDong = k.MaHopDong,
+                    hoTen = k.HoTen,
+                    sdt = k.SoDienThoai,
+                    diaChi = k.DiaChi,
+                    goiCuoc = k.GoiCuoc,
+                    maTBGoiY = k.MaTBGoiY,
+                    ktv = (!string.IsNullOrEmpty(k.TaiKhoanKTVPhuTrach) && ktvNames.TryGetValue(k.TaiKhoanKTVPhuTrach, out var n)) ? n : "Chưa phân công"
+                })
+            ));
+
+            const comboBody = document.getElementById('comboBody');
+            const btnAdd = document.getElementById('btnAddDeviceRow');
+            const selectKh = document.getElementById('selectKhachHang');
+            const customerCard = document.getElementById('customerCard');
+            const chkNewCustomer = document.getElementById('chkNewCustomer');
+            const newCustomerBox = document.getElementById('newCustomerBox');
+            const khHopDongGroup = document.getElementById('khachHangHopDongGroup');
+            const inputKh = document.getElementById('inputKhachHangHopDong');
+            const btnUseNextCode = document.getElementById('btnUseNextCode');
+            const inputNote = document.getElementById('inputLyDoGhiChu');
+
+            if (btnUseNextCode) {
+                btnUseNextCode.addEventListener('click', function () {
+                    const code = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(nextCode));
+                    if (!inputKh.value.startsWith(code)) {
+                        inputKh.value = code + ' - ';
+                    }
+                    inputKh.focus();
+                });
+            }
+
+            function buildDeviceOptions(selectedId) {
+                return `<option value="0">-- Chọn thiết bị --</option>` + devices.map(d =>
+                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>[${d.code}] ${d.tenTB} (tồn: ${d.ton} ${d.dvt})</option>`
+                ).join('');
+            }
+
+            function updateRowStock(tr) {
+                const sel = tr.querySelector('select[name="maTBs"]');
+                const qty = tr.querySelector('input[name="soLuongs"]');
+                const cell = tr.querySelector('.row-stock-info');
+                const info = deviceMap[sel.value];
+                if (!info) {
+                    cell.innerHTML = '<span class="text-muted small">Chưa chọn</span>';
+                    return;
+                }
+                const want = Math.max(0, parseInt(qty.value || '0', 10));
+                const warn = want > info.ton ? ' <span class="text-danger fw-semibold">(Thiếu hàng!)</span>' : '';
+                cell.innerHTML = `<span class="small"><strong>${info.ton} ${info.dvt}</strong>${warn}</span>`;
+            }
+
+            function addRow(selectedMaTB = 0, qtyVal = 1) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="ps-2">
+                        <select name="maTBs" class="form-select form-select-sm">${buildDeviceOptions(selectedMaTB)}</select>
+                    </td>
+                    <td>
+                        <input name="soLuongs" type="number" min="1" value="${qtyVal}" class="form-control form-control-sm" />
+                    </td>
+                    <td class="row-stock-info"></td>
+                    <td class="text-end pe-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" title="Xóa dòng">&times;</button>
+                    </td>
+                `;
+                comboBody.appendChild(tr);
+
+                const sel = tr.querySelector('select[name="maTBs"]');
+                const qty = tr.querySelector('input[name="soLuongs"]');
+                const rm = tr.querySelector('.btn-remove-row');
+
+                sel.addEventListener('change', () => updateRowStock(tr));
+                qty.addEventListener('input', () => updateRowStock(tr));
+                rm.addEventListener('click', () => {
+                    if (comboBody.children.length > 1) tr.remove();
+                });
+
+                updateRowStock(tr);
+            }
+
+            btnAdd.addEventListener('click', () => addRow(0, 1));
+
+            chkNewCustomer.addEventListener('change', function () {
+                const isNew = chkNewCustomer.checked;
+                newCustomerBox.classList.toggle('d-none', !isNew);
+                khHopDongGroup.classList.toggle('d-none', isNew);
+                if (isNew) {
+                    selectKh.value = '';
+                    customerCard.classList.add('d-none');
+                }
+            });
+
+            function renderCustomerCard(kh, autoFill) {
+                if (!kh) {
+                    customerCard.classList.add('d-none');
+                    customerCard.innerHTML = '';
+                    return;
+                }
+                customerCard.classList.remove('d-none');
+                customerCard.innerHTML = `
+                    <div class="d-flex justify-content-between flex-wrap gap-1 mb-1">
+                        <strong>${kh.hoTen} (${kh.maHopDong})</strong>
+                        <span class="badge bg-secondary">Phụ trách: ${kh.ktv}</span>
+                    </div>
+                    <div><strong>SĐT:</strong> ${kh.sdt} &nbsp;|&nbsp; <strong>Gói:</strong> ${kh.goiCuoc}</div>
+                    <div class="text-muted"><strong>Địa chỉ:</strong> ${kh.diaChi}</div>
+                `;
+
+                if (autoFill) {
+                    inputKh.value = `${kh.maHopDong} - ${kh.hoTen} - ${kh.sdt} (${kh.diaChi})`;
+                    inputNote.value = `Triển khai gói ${kh.goiCuoc}`;
+                    if (kh.maTBGoiY && comboBody.firstElementChild) {
+                        const firstSelect = comboBody.firstElementChild.querySelector('select[name="maTBs"]');
+                        firstSelect.value = String(kh.maTBGoiY);
+                        updateRowStock(comboBody.firstElementChild);
+                    }
+                }
+            }
+
+            selectKh.addEventListener('change', function () {
+                if (selectKh.value && chkNewCustomer.checked) {
+                    chkNewCustomer.checked = false;
+                    newCustomerBox.classList.add('d-none');
+                    khHopDongGroup.classList.remove('d-none');
+                }
+                renderCustomerCard(customerData[selectKh.value], true);
+            });
+
+            const comboHintEl = document.getElementById('comboPriceHint');
+            window.applyCombo = function (key) {
+                const preset = comboPresets[key];
+                if (!preset) return;
+                comboBody.innerHTML = '';
+                preset.items.forEach(([code, qty]) => {
+                    const dev = deviceByCode[code];
+                    if (dev) addRow(dev.maTB, qty);
+                });
+                if (comboBody.children.length === 0) addRow(0, 1);
+                if (comboHintEl) {
+                    comboHintEl.classList.remove('d-none');
+                    comboHintEl.innerHTML = `<strong>${preset.label}:</strong> ${preset.hint}`;
+                }
+                if (!inputNote.value) {
+                    inputNote.value = preset.label;
+                }
+            };
+
+            const initialCombo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(comboSelected));
+            if (initialCombo && comboPresets[initialCombo]) {
+                applyCombo(initialCombo);
+            } else {
+                addRow(@initialMaTB, 1);
+            }
+            if (selectKh.value && customerData[selectKh.value]) {
+                renderCustomerCard(customerData[selectKh.value], false);
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.git/
+*.db
+*.db-shm
+*.db-wal
+*.user
+*.suo
+ChayKhoFPT.bat

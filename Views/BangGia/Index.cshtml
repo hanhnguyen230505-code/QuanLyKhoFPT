@@ -1,0 +1,302 @@
+@model IEnumerable<QuanLyKhoFPT.Models.ThietBi>
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Bảng giá & Gợi ý Combo TB01–TB09";
+    bool isThuKho = HttpContextAccessor.HttpContext?.Session.GetString("Role") == "ThuKho";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Phân tích chi tiết TB01–TB09 &amp; Gợi ý Combo</h2>
+        <p class="text-muted mb-0">
+            Mức tham khảo theo gói theo mặt bằng tỉnh (như khu vực Tuy Hòa, đã gồm VAT) — khuyến mãi và phí hòa mạng thay đổi theo từng đợt
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="YeuCauXuat" asp-action="Create" class="btn btn-fpt">+ Tạo yêu cầu xuất Combo</a>
+        <a asp-controller="ThietBi" asp-action="Index" class="btn btn-outline-secondary">Tồn kho TB01–TB09</a>
+    </div>
+</div>
+
+<!-- 1. Bảng phân tích chi tiết TB01 - TB09 -->
+<div class="card card-panel overflow-hidden mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold">1. Phân tích chi tiết TB01–TB09 và cách tính tiền</h5>
+        <span class="badge bg-light text-dark border">9 thiết bị chuẩn FPT Telecom</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Mã</th>
+                    <th>Thiết bị</th>
+                    <th>Vai trò kỹ thuật</th>
+                    <th>Giá lẻ / tách riêng</th>
+                    <th>Cách tính tiền thực tế</th>
+                    <th class="text-end">Tồn kho</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tb in Model)
+                {
+                    var code = string.IsNullOrWhiteSpace(tb.MaCode) ? $"TB{tb.MaTB:D2}" : tb.MaCode;
+                    <tr>
+                        <td class="ps-3 fw-bold text-primary">@code</td>
+                        <td>
+                            <div class="fw-semibold">@tb.TenTB</div>
+                            <div class="small text-muted">@(tb.LoaiThietBi?.TenLoai ?? "")</div>
+                        </td>
+                        <td class="small">@(string.IsNullOrWhiteSpace(tb.VaiTroKyThuat) ? "—" : tb.VaiTroKyThuat)</td>
+                        <td class="small">
+                            <span class="badge bg-light text-dark border text-wrap text-start">
+                                @(string.IsNullOrWhiteSpace(tb.GiaLe) ? "—" : tb.GiaLe)
+                            </span>
+                        </td>
+                        <td class="small fw-semibold text-dark">@(string.IsNullOrWhiteSpace(tb.CachTinhTien) ? "—" : tb.CachTinhTien)</td>
+                        <td class="text-end">
+                            <span class="badge @(tb.SoLuongTon <= 10 ? "bg-warning text-dark" : "bg-success")">
+                                @tb.SoLuongTon @tb.DonViTinh
+                            </span>
+                        </td>
+                        <td class="text-end pe-3">
+                            <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-maTB="@tb.MaTB"
+                               class="btn btn-outline-primary btn-sm">
+                                Chọn xuất
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 2. Bốn điểm dễ hiểu nhầm khi phân tích chi phí -->
+<div class="mb-4">
+    <h5 class="fw-bold mb-3">2. Bốn điểm dễ hiểu nhầm khi phân tích chi phí</h5>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card card-kpi card-kpi-accent-blue p-3 h-100">
+                <div class="fw-bold text-primary mb-1">1) Đừng cộng giá thiết bị như hóa đơn bán lẻ</div>
+                <div class="small text-muted">
+                    Nếu lấy giá thị trường của modem, Mesh và Box cộng dồn vào tiền cước, số liệu sẽ sai bản chất dịch vụ viễn thông.
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card card-kpi card-kpi-accent-orange p-3 h-100">
+                <div class="fw-bold mb-1" style="color: #d95b12;">2) Tách rõ phí một lần và phí lặp lại</div>
+                <div class="small text-muted">
+                    Ngày đầu khách trả <strong>cước &times; số tháng đóng trước + phí hòa mạng</strong> (<strong>299.000đ</strong> cho gói nền; <strong>399.000đ</strong> khi thêm Mesh hoặc Combo có Box), còn tiền camera (<strong>500.000đ/máy</strong>) và Cloud cộng theo chính sách từng đợt.
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card card-kpi card-kpi-accent-green p-3 h-100">
+                <div class="fw-bold text-success mb-1">3) Tránh thừa thiết bị vì nghe tên gói hay</div>
+                <div class="small text-muted">
+                    Nhà đã có Smart TV chạy ổn thì <strong>không cần TB07</strong> (FPT Play Box T650); nhà 1 sàn gọn thì <strong>TB02</strong> (Mesh) dễ dư.
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card card-kpi card-kpi-accent-red p-3 h-100">
+                <div class="fw-bold text-danger mb-1">4) Tính chi phí nuôi camera trước khi chốt</div>
+                <div class="small text-muted">
+                    <strong>TB08</strong> và <strong>TB09</strong> có giá mua máy dễ chịu (500.000đ/máy), nhưng tổng chi phí 12–24 tháng phụ thuộc lớn vào gói Cloud đi kèm.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Combo gợi ý theo túi tiền và mặt bằng -->
+<div class="card card-panel overflow-hidden mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold">3. Combo gợi ý theo túi tiền và mặt bằng</h5>
+        <span class="small text-muted">Bấm "Chọn Combo" để tạo ngay phiếu yêu cầu xuất đúng bộ thiết bị</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Nhu cầu thực tế</th>
+                    <th>Gói gợi ý</th>
+                    <th>Mã thiết bị nhận</th>
+                    <th>Cước tham khảo / tháng</th>
+                    <th>Phí hòa mạng tham khảo</th>
+                    <th>Vì sao hợp túi tiền</th>
+                    <th class="text-end pe-3">Chọn nhanh</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="ps-3 fw-semibold">Phòng trọ, nhà 1 tầng ít vách</td>
+                    <td><span class="badge bg-primary">Giga hoặc Sky</span></td>
+                    <td><code>TB01</code></td>
+                    <td class="fw-semibold">Từ 195.000đ</td>
+                    <td>299.000đ</td>
+                    <td class="small text-muted">Không gánh tiền Mesh hay Box thừa</td>
+                    <td class="text-end pe-3">
+                        <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="giga" class="btn btn-fpt btn-sm">Chọn Combo</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="ps-3 fw-semibold">Nhà 2 tầng, nhiều phòng ngủ</td>
+                    <td><span class="badge bg-primary">Giga F1</span></td>
+                    <td><code>TB01 + TB02</code></td>
+                    <td class="fw-semibold">215.000đ – 220.000đ</td>
+                    <td>399.000đ</td>
+                    <td class="small text-muted">Rẻ hơn tự mua router lẻ rồi lo cấu hình</td>
+                    <td class="text-end pe-3">
+                        <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="giga_f1" class="btn btn-fpt btn-sm">Chọn Combo</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="ps-3 fw-semibold">Nhà rộng 2–3 tầng, nhiều máy</td>
+                    <td><span class="badge bg-primary">Sky F2</span></td>
+                    <td><code>TB01 + 2&times;TB02</code></td>
+                    <td class="fw-semibold">230.000đ</td>
+                    <td>399.000đ</td>
+                    <td class="small text-muted">Phủ đều tầng mà chưa phải nhảy lên Wi-Fi 7</td>
+                    <td class="text-end pe-3">
+                        <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="sky_f2" class="btn btn-fpt btn-sm">Chọn Combo</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="ps-3 fw-semibold">Nhà có TV đời cũ cần xem truyền hình</td>
+                    <td><span class="badge bg-success">Combo Giga F1 / Sky F1</span></td>
+                    <td><code>TB01 + TB02 + TB07</code></td>
+                    <td class="fw-semibold">220.000đ – 239.000đ</td>
+                    <td>399.000đ</td>
+                    <td class="small text-muted">Đỡ tốn tiền thay TV mới ngay</td>
+                    <td class="text-end pe-3">
+                        <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="combo_tv" class="btn btn-fpt btn-sm">Chọn Combo</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="ps-3 fw-semibold">Cửa hàng nhỏ cần mạng + 1–2 góc nhìn</td>
+                    <td><span class="badge bg-warning text-dark">Giga + TB08 / TB09</span></td>
+                    <td><code>TB01 + TB08 / TB09</code></td>
+                    <td class="fw-semibold">Từ 195.000đ + phí Cloud</td>
+                    <td>299.000đ + 500.000đ/cam</td>
+                    <td class="small text-muted">Gộp một đầu mối hỗ trợ kỹ thuật</td>
+                    <td class="text-end pe-3">
+                        <div class="d-inline-flex gap-1">
+                            <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="cam_play4" class="btn btn-fpt btn-sm">+TB08</a>
+                            <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="cam_iq4s" class="btn btn-outline-primary btn-sm">+TB09</a>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="ps-3 fw-semibold">Văn phòng nhỏ, studio tải rất nặng</td>
+                    <td><span class="badge bg-dark">Nhóm SpeedX</span></td>
+                    <td><code>TB03+TB04</code> hoặc <code>TB05+TB06</code></td>
+                    <td class="fw-semibold">999.000đ – 1.690.000đ</td>
+                    <td>Báo theo khảo sát tuyến</td>
+                    <td class="small text-muted">Chỉ đáng tiền khi mạng nội bộ cũng đạt chuẩn cao</td>
+                    <td class="text-end pe-3">
+                        <div class="d-inline-flex gap-1">
+                            <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="speedx2" class="btn btn-fpt btn-sm">SpeedX2</a>
+                            <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-combo="speedx10" class="btn btn-outline-dark btn-sm">SpeedX10</a>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 4. Công cụ tính thử chi phí tách phí 1 lần và phí lặp lại -->
+<div class="card card-panel">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold">4. Ước tính nhanh chi phí ngày đầu &amp; duy trì hàng tháng (tham khảo)</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="calcGoi" class="form-label small fw-semibold">Chọn gói cước</label>
+                <select id="calcGoi" class="form-select">
+                    <option value="195000" data-hm="299000" data-tb="TB01">Giga / Sky nền (TB01) - 195.000đ/tháng</option>
+                    <option value="215000" data-hm="399000" data-tb="TB01 + TB02">Giga F1 (TB01 + TB02) - 215.000đ/tháng</option>
+                    <option value="230000" data-hm="399000" data-tb="TB01 + 2×TB02">Sky F2 (TB01 + 2×TB02) - 230.000đ/tháng</option>
+                    <option value="229000" data-hm="399000" data-tb="TB01 + TB02 + TB07">Combo Giga/Sky F1 + Box T650 - 229.000đ/tháng</option>
+                    <option value="999000" data-hm="0" data-tb="TB03 + TB04">SpeedX2 (TB03 + TB04) - 999.000đ/tháng</option>
+                    <option value="1690000" data-hm="0" data-tb="TB05 + TB06">SpeedX10 (TB05 + TB06) - 1.690.000đ/tháng</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="calcMonths" class="form-label small fw-semibold">Số tháng đóng trước</label>
+                <select id="calcMonths" class="form-select">
+                    <option value="1">1 tháng</option>
+                    <option value="6" selected>6 tháng</option>
+                    <option value="12">12 tháng</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="calcCams" class="form-label small fw-semibold">Số Camera TB08/TB09 (500k/máy)</label>
+                <input type="number" id="calcCams" class="form-control" min="0" max="10" value="0" />
+            </div>
+            <div class="col-md-3">
+                <label for="calcCloud" class="form-label small fw-semibold">Phí Cloud / cam / tháng (đ)</label>
+                <input type="number" id="calcCloud" class="form-control" min="0" step="1000" value="40000" />
+            </div>
+        </div>
+        <div class="row g-3 mt-3">
+            <div class="col-md-6">
+                <div class="p-3 rounded border bg-light">
+                    <div class="small text-muted">Chi phí trả 1 lần ngày đầu (cước đóng trước + hòa mạng + tiền máy cam)</div>
+                    <div class="fs-4 fw-bold text-primary mt-1" id="calcOneTime">—</div>
+                    <div class="small text-muted" id="calcOneTimeNote"></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded border bg-light">
+                    <div class="small text-muted">Chi phí lặp lại hàng tháng (sau kỳ đóng trước)</div>
+                    <div class="fs-4 fw-bold text-success mt-1" id="calcMonthly">—</div>
+                    <div class="small text-muted" id="calcMonthlyNote"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const goiEl = document.getElementById('calcGoi');
+            const monthsEl = document.getElementById('calcMonths');
+            const camsEl = document.getElementById('calcCams');
+            const cloudEl = document.getElementById('calcCloud');
+            const oneTimeEl = document.getElementById('calcOneTime');
+            const oneTimeNote = document.getElementById('calcOneTimeNote');
+            const monthlyEl = document.getElementById('calcMonthly');
+            const monthlyNote = document.getElementById('calcMonthlyNote');
+
+            const fmt = n => n.toLocaleString('vi-VN') + 'đ';
+
+            function recalc() {
+                const opt = goiEl.selectedOptions[0];
+                const cuoc = parseInt(opt.value, 10);
+                const hm = parseInt(opt.getAttribute('data-hm'), 10);
+                const months = parseInt(monthsEl.value, 10);
+                const cams = Math.max(0, parseInt(camsEl.value || '0', 10));
+                const cloud = cams > 0 ? Math.max(0, parseInt(cloudEl.value || '0', 10)) : 0;
+
+                const camHardware = cams * 500000;
+                const totalOneTime = (cuoc * months) + hm + camHardware;
+                const totalMonthly = cuoc + (cams * cloud);
+
+                oneTimeEl.textContent = fmt(totalOneTime) + (hm === 0 ? ' (+ hòa mạng khảo sát)' : '');
+                oneTimeNote.textContent = `Cước ${fmt(cuoc)} × ${months} tháng + Hòa mạng ${hm === 0 ? 'theo khảo sát' : fmt(hm)} + Camera ${fmt(camHardware)}`;
+
+                monthlyEl.textContent = fmt(totalMonthly) + '/tháng';
+                monthlyNote.textContent = `Cước Internet ${fmt(cuoc)}` + (cams > 0 ? ` + Cloud (${cams} cam × ${fmt(cloud)})` : '');
+            }
+
+            [goiEl, monthsEl, camsEl, cloudEl].forEach(el => el.addEventListener('input', recalc));
+            recalc();
+        })();
+    </script>
+}

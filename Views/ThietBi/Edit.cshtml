@@ -1,0 +1,83 @@
+@model QuanLyKhoFPT.Models.ThietBi
+@{
+    ViewData["Title"] = "Cập nhật thiết bị";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Cập nhật thiết bị #@Model.MaTB</h3>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
+        </div>
+
+        <div class="card card-panel">
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="MaTB" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="MaCode" class="form-label fw-semibold"></label>
+                            <input asp-for="MaCode" class="form-control" />
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="TenTB" class="form-label fw-semibold"></label>
+                            <input asp-for="TenTB" class="form-control" />
+                            <span asp-validation-for="TenTB" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label asp-for="MaLoai" class="form-label fw-semibold"></label>
+                            <select asp-for="MaLoai" asp-items="ViewBag.MaLoai" class="form-select"></select>
+                            <span asp-validation-for="MaLoai" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DonViTinh" class="form-label fw-semibold"></label>
+                            <input asp-for="DonViTinh" class="form-control" />
+                            <span asp-validation-for="DonViTinh" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="SoLuongTon" class="form-label fw-semibold"></label>
+                            <input asp-for="SoLuongTon" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="SoLuongTon" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VaiTroKyThuat" class="form-label fw-semibold"></label>
+                        <input asp-for="VaiTroKyThuat" class="form-control" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label asp-for="GiaLe" class="form-label fw-semibold"></label>
+                            <input asp-for="GiaLe" class="form-control" />
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="CachTinhTien" class="form-label fw-semibold"></label>
+                            <input asp-for="CachTinhTien" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="MoTa" class="form-label fw-semibold"></label>
+                        <textarea asp-for="MoTa" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="MoTa" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-fpt px-4">Lưu thay đổi</button>
+                        <a asp-action="Index" class="btn btn-light border">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

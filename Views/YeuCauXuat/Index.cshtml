@@ -1,0 +1,253 @@
+@model IEnumerable<QuanLyKhoFPT.Models.YeuCauXuat>
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Yêu cầu xuất thiết bị";
+    var role = HttpContextAccessor.HttpContext?.Session.GetString("Role");
+    bool isThuKho = role == "ThuKho";
+    string trangThai = ViewBag.TrangThai as string ?? "all";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            @(isThuKho ? "Yêu cầu xuất thiết bị từ Kỹ thuật viên" : "Yêu cầu xuất thiết bị của tôi")
+        </h2>
+        <p class="text-muted mb-0">
+            @(isThuKho
+                ? "Duyệt yêu cầu đơn lẻ hoặc Combo từ KTV, tự động trừ tồn kho và in phiếu xuất chi tiết"
+                : "Gửi yêu cầu nhận thiết bị đơn lẻ hoặc Combo đi lắp đặt tới Thủ kho")
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="badge bg-light text-dark border py-2 px-3">
+            Mã đơn tiếp theo: <strong class="text-primary">@ViewBag.NextMaHopDong</strong>
+        </span>
+        <a asp-action="Create" class="btn btn-fpt">+ Gửi yêu cầu xuất mới</a>
+        <a asp-controller="KhachHang" asp-action="Index" class="btn btn-outline-primary">Khách hàng lắp đặt</a>
+        <a asp-controller="ThietBi" asp-action="Index" class="btn btn-outline-secondary">Kho thiết bị</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-trangThai="all" class="text-decoration-none">
+            <div class="card card-kpi p-3 h-100 @(trangThai == "all" ? "border-dark" : "")">
+                <div class="text-muted small fw-semibold">Tổng yêu cầu</div>
+                <div class="fs-3 fw-bold text-dark mt-1">@ViewBag.TongCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-trangThai="ChoDuyet" class="text-decoration-none">
+            <div class="card card-kpi p-3 h-100 @(trangThai == "ChoDuyet" ? "border-warning" : "")">
+                <div class="text-muted small fw-semibold">Chờ thủ kho duyệt</div>
+                <div class="fs-3 fw-bold text-warning mt-1">@ViewBag.ChoDuyetCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-trangThai="DaXuat" class="text-decoration-none">
+            <div class="card card-kpi p-3 h-100 @(trangThai == "DaXuat" ? "border-success" : "")">
+                <div class="text-muted small fw-semibold">Đã duyệt &amp; xuất</div>
+                <div class="fs-3 fw-bold text-success mt-1">@ViewBag.DaXuatCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-trangThai="TuChoi" class="text-decoration-none">
+            <div class="card card-kpi p-3 h-100 @(trangThai == "TuChoi" ? "border-danger" : "")">
+                <div class="text-muted small fw-semibold">Từ chối</div>
+                <div class="fs-3 fw-bold text-danger mt-1">@ViewBag.TuChoiCount</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="card card-panel overflow-hidden">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+            <a asp-action="Index" asp-route-trangThai="all"
+               class="btn @(trangThai == "all" ? "btn-dark" : "btn-outline-secondary")">Tất cả</a>
+            <a asp-action="Index" asp-route-trangThai="ChoDuyet"
+               class="btn @(trangThai == "ChoDuyet" ? "btn-warning" : "btn-outline-secondary")">
+                Chờ duyệt (@ViewBag.ChoDuyetCount)
+            </a>
+            <a asp-action="Index" asp-route-trangThai="DaXuat"
+               class="btn @(trangThai == "DaXuat" ? "btn-success" : "btn-outline-secondary")">
+                Đã xuất (@ViewBag.DaXuatCount)
+            </a>
+            <a asp-action="Index" asp-route-trangThai="TuChoi"
+               class="btn @(trangThai == "TuChoi" ? "btn-danger" : "btn-outline-secondary")">
+                Từ chối (@ViewBag.TuChoiCount)
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Mã YC</th>
+                    <th>Thời gian</th>
+                    <th>Kỹ thuật viên</th>
+                    <th>Thiết bị yêu cầu</th>
+                    <th class="text-end">Tổng SL</th>
+                    <th>Khách hàng / Hợp đồng</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            Chưa có yêu cầu xuất thiết bị nào trong mục này.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var yc in Model)
+                    {
+                        var lines = yc.ChiTiets.Any()
+                            ? yc.ChiTiets.Select(c => new { Ten = c.ThietBi?.TenTB ?? $"TB #{c.MaTB}", Dvt = c.ThietBi?.DonViTinh ?? "", Ton = c.ThietBi?.SoLuongTon ?? 0, SL = c.SoLuong }).ToList()
+                            : new[] { new { Ten = yc.ThietBi?.TenTB ?? $"TB #{yc.MaTB}", Dvt = yc.ThietBi?.DonViTinh ?? "", Ton = yc.ThietBi?.SoLuongTon ?? 0, SL = yc.SoLuong } }.ToList();
+
+                        bool thieuTon = yc.TrangThai == "ChoDuyet" && lines.Any(l => l.Ton < l.SL);
+                        int tongSL = lines.Sum(l => l.SL);
+
+                        <tr class="@(yc.TrangThai == "ChoDuyet" ? "table-warning bg-opacity-25" : "")">
+                            <td class="ps-3 fw-semibold text-muted">#YC@yc.MaYC</td>
+                            <td class="small">
+                                <div>@yc.NgayYeuCau.ToString("dd/MM/yyyy")</div>
+                                <div class="text-muted">@yc.NgayYeuCau.ToString("HH:mm")</div>
+                            </td>
+                            <td class="fw-semibold">@yc.TenKTV</td>
+                            <td>
+                                @if (lines.Count > 1)
+                                {
+                                    <span class="badge bg-info text-dark mb-1">Combo @lines.Count thiết bị</span>
+                                }
+                                @foreach (var line in lines)
+                                {
+                                    <div class="small mb-1">
+                                        <span class="fw-semibold">@line.SL @line.Dvt</span> &times; @line.Ten
+                                        <span class="text-muted">(tồn: @line.Ton)</span>
+                                        @if (yc.TrangThai == "ChoDuyet" && line.Ton < line.SL)
+                                        {
+                                            <span class="text-danger fw-semibold">[Thiếu!]</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end fw-bold fs-6">@tongSL</td>
+                            <td style="max-width: 260px;">
+                                <div class="fw-semibold small">@yc.KhachHangHopDong</div>
+                                @if (!string.IsNullOrWhiteSpace(yc.LyDoGhiChu))
+                                {
+                                    <div class="small text-muted">@yc.LyDoGhiChu</div>
+                                }
+                            </td>
+                            <td>
+                                @if (yc.TrangThai == "ChoDuyet")
+                                {
+                                    <span class="badge bg-warning text-dark">Chờ thủ kho duyệt</span>
+                                }
+                                else if (yc.TrangThai == "DaXuat")
+                                {
+                                    <span class="badge bg-success">Đã xuất kho</span>
+                                    @if (yc.NgayXuLy.HasValue)
+                                    {
+                                        <div class="small text-muted mt-1">@yc.NgayXuLy.Value.ToString("dd/MM HH:mm")</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Từ chối</span>
+                                    @if (!string.IsNullOrWhiteSpace(yc.LyDoTuChoi))
+                                    {
+                                        <div class="small text-danger mt-1">@yc.LyDoTuChoi</div>
+                                    }
+                                }
+                            </td>
+                            <td class="text-end pe-3">
+                                @if (yc.TrangThai == "ChoDuyet" && isThuKho)
+                                {
+                                    <div class="d-inline-flex gap-1">
+                                        <form asp-action="DuyetVaXuat" asp-route-id="@yc.MaYC" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-success btn-sm"
+                                                    disabled="@thieuTon"
+                                                    title="@(thieuTon ? "Không đủ tồn kho" : "Duyệt, trừ tồn kho và in phiếu xuất")">
+                                                Duyệt &amp; Xuất
+                                            </button>
+                                        </form>
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                                data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                                data-mayc="@yc.MaYC" data-ten="@yc.TenKTV">
+                                            Từ chối
+                                        </button>
+                                    </div>
+                                }
+                                else if (yc.TrangThai == "DaXuat" && yc.MaPX.HasValue)
+                                {
+                                    <a asp-controller="ThietBi" asp-action="InPhieuXuat" asp-route-id="@yc.MaPX"
+                                       class="btn btn-outline-primary btn-sm">
+                                        In phiếu (#PX@yc.MaPX)
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isThuKho)
+{
+    <div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="rejectForm" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Từ chối yêu cầu xuất kho</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-2" id="rejectSummary"></p>
+                        <label for="lyDoTuChoi" class="form-label fw-semibold">Lý do từ chối</label>
+                        <textarea name="lyDoTuChoi" id="lyDoTuChoi" class="form-control" rows="3"
+                                  placeholder="VD: Thiết bị đang hết hàng, vui lòng chờ nhập bổ sung..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger">Xác nhận từ chối</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            const rejectModal = document.getElementById('rejectModal');
+            if (rejectModal) {
+                rejectModal.addEventListener('show.bs.modal', function (event) {
+                    const btn = event.relatedTarget;
+                    const maYC = btn.getAttribute('data-mayc');
+                    const tenKTV = btn.getAttribute('data-ten');
+                    document.getElementById('rejectForm').action = '/YeuCauXuat/TuChoi/' + maYC;
+                    document.getElementById('rejectSummary').textContent = 'Yêu cầu #YC' + maYC + ' của ' + tenKTV;
+                    document.getElementById('lyDoTuChoi').value = '';
+                });
+            }
+        </script>
+    }
+}

@@ -1,0 +1,137 @@
+@model IEnumerable<QuanLyKhoFPT.Models.KhachHang>
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Khách hàng lắp đặt";
+    bool isThuKho = HttpContextAccessor.HttpContext?.Session.GetString("Role") == "ThuKho";
+    string currentUsername = HttpContextAccessor.HttpContext?.Session.GetString("Username") ?? "";
+    var ktvUsers = ViewBag.KtvUsers as List<QuanLyKhoFPT.Models.NguoiDung> ?? new();
+    var ktvNameMap = ViewBag.KtvNameMap as Dictionary<string, string> ?? new();
+    var countByKtv = ViewBag.CountByKtv as Dictionary<string, int> ?? new();
+    string ktvFilter = ViewBag.KtvFilter as string ?? "all";
+    string? keyword = ViewBag.Keyword as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Danh sách khách hàng lắp đặt</h2>
+        <p class="text-muted mb-0">
+            @(isThuKho
+                ? "Quản lý hợp đồng khách hàng và phân công cho 2 kỹ thuật viên triển khai"
+                : "Xem khách hàng gợi ý, tự thêm/sửa thông tin khách hàng mới và tạo yêu cầu xuất thiết bị")
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" class="btn btn-fpt">+ Thêm khách hàng</a>
+        <a asp-controller="YeuCauXuat" asp-action="Index" class="btn btn-outline-primary">Yêu cầu xuất kho</a>
+        <a asp-controller="ThietBi" asp-action="Index" class="btn btn-outline-secondary">Kho thiết bị</a>
+    </div>
+</div>
+
+<div class="card card-panel mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="btn-group btn-group-sm" role="group">
+                <a asp-action="Index" asp-route-ktvFilter="all" asp-route-keyword="@keyword"
+                   class="btn @(ktvFilter == "all" ? "btn-dark" : "btn-outline-secondary")">
+                    Tất cả (@ViewBag.TotalAll)
+                </a>
+                @foreach (var ktv in ktvUsers)
+                {
+                    var cnt = countByKtv.TryGetValue(ktv.TenDangNhap, out var c) ? c : 0;
+                    var isMine = ktv.TenDangNhap == currentUsername;
+                    <a asp-action="Index" asp-route-ktvFilter="@ktv.TenDangNhap" asp-route-keyword="@keyword"
+                       class="btn @(ktvFilter == ktv.TenDangNhap ? "btn-primary" : "btn-outline-secondary")">
+                        @(isMine ? "Khách hàng của tôi" : ktv.HoTen) (@cnt)
+                    </a>
+                }
+            </div>
+        </div>
+
+        <form asp-action="Index" method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="ktvFilter" value="@ktvFilter" />
+            <div class="col-md-9">
+                <input type="text" name="keyword" value="@keyword" class="form-control"
+                       placeholder="Tìm theo mã hợp đồng, tên khách hàng, SĐT, địa chỉ hoặc gói cước..." />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark flex-grow-1">Tìm kiếm</button>
+                <a asp-action="Index" asp-route-ktvFilter="@ktvFilter" class="btn btn-outline-secondary">Đặt lại</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card card-panel overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Mã HĐ</th>
+                    <th>Khách hàng &amp; Liên hệ</th>
+                    <th>Địa chỉ lắp đặt</th>
+                    <th>Gói cước &amp; Thiết bị gợi ý</th>
+                    <th>KTV phụ trách</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            Không tìm thấy khách hàng nào phù hợp.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var kh in Model)
+                    {
+                        var ktvLabel = (!string.IsNullOrEmpty(kh.TaiKhoanKTVPhuTrach) && ktvNameMap.TryGetValue(kh.TaiKhoanKTVPhuTrach, out var name))
+                            ? name
+                            : "Chưa phân công";
+
+                        <tr>
+                            <td class="ps-3 fw-semibold text-primary">@kh.MaHopDong</td>
+                            <td>
+                                <div class="fw-bold">@kh.HoTen</div>
+                                <div class="small text-muted">SĐT: <strong>@kh.SoDienThoai</strong></div>
+                            </td>
+                            <td class="small" style="max-width: 240px;">@kh.DiaChi</td>
+                            <td>
+                                <div class="fw-semibold small">@kh.GoiCuoc</div>
+                                @if (kh.ThietBiGoiY != null)
+                                {
+                                    <span class="badge bg-light text-dark border mt-1">
+                                        @kh.ThietBiGoiY.TenTB (tồn: @kh.ThietBiGoiY.SoLuongTon)
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(kh.TaiKhoanKTVPhuTrach == currentUsername ? "bg-success" : "bg-secondary")">
+                                    @ktvLabel
+                                </span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-maKH="@kh.MaKH"
+                                       class="btn btn-fpt btn-sm">
+                                        Yêu cầu xuất
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@kh.MaKH" class="btn btn-outline-secondary btn-sm">Sửa</a>
+                                    @if (isThuKho || kh.TaiKhoanKTVPhuTrach == currentUsername)
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@kh.MaKH" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xóa khách hàng &quot;@kh.HoTen&quot;?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

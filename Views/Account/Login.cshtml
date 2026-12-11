@@ -1,0 +1,76 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Đăng nhập";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản Lý Kho FPT Telecom</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="card login-card bg-white">
+            <div class="fpt-tricolor-bar"></div>
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <img src="~/images/fpt-telecom-logo.png" alt="FPT Telecom" class="mb-3"
+                         style="max-height: 54px; width: auto;" />
+                    <h4 class="fw-bold text-dark mb-1">Hệ thống Quản Lý Kho Thiết Bị</h4>
+                    <p class="text-muted small mb-0">Đăng nhập để quản lý tồn kho, yêu cầu &amp; xuất vật tư</p>
+                </div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger py-2 small" role="alert">
+                        @ViewBag.Error
+                    </div>
+                }
+
+                <form asp-controller="Account" asp-action="Login" method="post">
+                    <div class="mb-3">
+                        <label for="tenDangNhap" class="form-label fw-semibold">Tên đăng nhập</label>
+                        <input type="text" class="form-control form-control-lg" id="tenDangNhap" name="tenDangNhap"
+                               placeholder="Nhập tên đăng nhập" required autofocus />
+                    </div>
+                    <div class="mb-4">
+                        <label for="matKhau" class="form-label fw-semibold">Mật khẩu</label>
+                        <input type="password" class="form-control form-control-lg" id="matKhau" name="matKhau"
+                               placeholder="Nhập mật khẩu" required />
+                    </div>
+                    <button type="submit" class="btn btn-fpt btn-lg w-100 shadow-sm">Đăng nhập</button>
+                </form>
+
+                <div class="mt-4 pt-3 border-top">
+                    <div class="text-center small text-muted mb-2">Bấm để điền nhanh tài khoản mẫu (mật khẩu: <code>123456</code>):</div>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <button type="button" class="badge bg-light text-dark border py-2 px-3 demo-chip"
+                                onclick="fillLogin('admin', '123456')">
+                            Thủ kho: <strong>admin</strong>
+                        </button>
+                        <button type="button" class="badge bg-light text-dark border py-2 px-3 demo-chip"
+                                onclick="fillLogin('ktv1', '123456')">
+                            KTV 1: <strong>ktv1</strong>
+                        </button>
+                        <button type="button" class="badge bg-light text-dark border py-2 px-3 demo-chip"
+                                onclick="fillLogin('ktv2', '123456')">
+                            KTV 2: <strong>ktv2</strong>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function fillLogin(u, p) {
+            document.getElementById('tenDangNhap').value = u;
+            document.getElementById('matKhau').value = p;
+        }
+    </script>
+</body>
+</html>

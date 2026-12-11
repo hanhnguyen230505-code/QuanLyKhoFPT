@@ -1,0 +1,61 @@
+@model QuanLyKhoFPT.Models.NguoiDung
+@{
+    ViewData["Title"] = "Cập nhật tài khoản";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Cập nhật tài khoản <code>@Model.TenDangNhap</code></h3>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Danh sách tài khoản</a>
+        </div>
+
+        <div class="card card-panel">
+            <div class="card-body p-4">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger py-2 small">@ViewBag.Error</div>
+                }
+
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" name="maND" value="@Model.MaND" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tên đăng nhập</label>
+                        <input type="text" class="form-control" value="@Model.TenDangNhap" disabled />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="hoTen" class="form-label fw-semibold">Họ tên</label>
+                        <input type="text" class="form-control" id="hoTen" name="hoTen" value="@Model.HoTen" required />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="vaiTro" class="form-label fw-semibold">Vai trò</label>
+                            <select id="vaiTro" name="vaiTro" class="form-select">
+                                <option value="KTV" selected="@(Model.VaiTro == "KTV")">Kỹ thuật viên (KTV)</option>
+                                <option value="ThuKho" selected="@(Model.VaiTro == "ThuKho")">Thủ kho (ThuKho)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="matKhauMoi" class="form-label fw-semibold">Đặt lại mật khẩu (tùy chọn)</label>
+                            <input type="password" class="form-control" id="matKhauMoi" name="matKhauMoi"
+                                   placeholder="Để trống nếu giữ nguyên" />
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-4">
+                        <input type="checkbox" class="form-check-input" id="hoatDong" name="hoatDong" value="true" checked="@Model.HoatDong" />
+                        <label class="form-check-label" for="hoatDong">Tài khoản đang hoạt động</label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-fpt px-4">Lưu thay đổi</button>
+                        <a asp-action="Index" class="btn btn-light border">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,164 @@
+@model QuanLyKhoFPT.Models.PhieuXuat
+@{
+    ViewData["Title"] = $"Phiếu xuất kho #PX{Model.MaPX}";
+    var yeuCau = ViewBag.YeuCau as QuanLyKhoFPT.Models.YeuCauXuat;
+    var items = Model.ChiTiets.Any()
+        ? Model.ChiTiets.Select((c, idx) => new
+        {
+            STT = idx + 1,
+            MaCode = string.IsNullOrWhiteSpace(c.ThietBi?.MaCode) ? $"TB{c.MaTB:D2}" : c.ThietBi!.MaCode!,
+            TenTB = c.ThietBi?.TenTB ?? $"Thiết bị #{c.MaTB}",
+            Loai = c.ThietBi?.LoaiThietBi?.TenLoai ?? "—",
+            MoTa = c.ThietBi?.VaiTroKyThuat ?? c.ThietBi?.MoTa ?? "—",
+            Serial = string.IsNullOrWhiteSpace(c.SerialList) ? "—" : c.SerialList,
+            Dvt = c.ThietBi?.DonViTinh ?? "Cái",
+            SoLuong = c.SoLuong
+        }).ToList()
+        : new[]
+        {
+            new
+            {
+                STT = 1,
+                MaCode = string.IsNullOrWhiteSpace(Model.ThietBi?.MaCode) ? $"TB{(Model.MaTB ?? 0):D2}" : Model.ThietBi!.MaCode!,
+                TenTB = Model.ThietBi?.TenTB ?? $"Thiết bị #{Model.MaTB}",
+                Loai = Model.ThietBi?.LoaiThietBi?.TenLoai ?? "—",
+                MoTa = Model.ThietBi?.VaiTroKyThuat ?? Model.ThietBi?.MoTa ?? "—",
+                Serial = "—",
+                Dvt = Model.ThietBi?.DonViTinh ?? "Cái",
+                SoLuong = Model.SoLuong
+            }
+        }.ToList();
+
+    var tongSoLuong = items.Sum(i => i.SoLuong);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <div>
+        <h3 class="fw-bold mb-0">Phiếu xuất kho chi tiết #PX@Model.MaPX</h3>
+        <div class="text-muted small">Xem trước bản in phiếu xuất thiết bị giao cho kỹ thuật viên</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" onclick="window.print()" class="btn btn-fpt px-4">
+            In phiếu ngay
+        </button>
+        <a asp-controller="YeuCauXuat" asp-action="Create" class="btn btn-outline-primary">
+            + Nhập đơn tiếp theo (@ViewBag.NextMaHopDong)
+        </a>
+        <a asp-controller="YeuCauXuat" asp-action="Index" class="btn btn-outline-secondary">Yêu cầu xuất kho</a>
+        <a asp-action="LichSu" class="btn btn-outline-secondary">Lịch sử xuất kho</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Danh sách thiết bị</a>
+    </div>
+</div>
+
+<div class="card card-panel print-sheet">
+    <div class="fpt-tricolor-bar"></div>
+    <div class="card-body p-4 p-md-5">
+        <div class="row border-bottom pb-3 mb-4 align-items-center">
+            <div class="col-sm-7">
+                <img src="~/images/fpt-telecom-logo.png" alt="FPT Telecom" class="mb-2" style="max-height: 40px; width: auto;" />
+                <div class="fw-bold text-uppercase small text-secondary">Kho Thiết Bị &amp; Vật Tư Kỹ Thuật</div>
+                <div class="small text-muted">Phiếu bàn giao thiết bị triển khai lắp đặt / bảo trì</div>
+            </div>
+            <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
+                <div class="fw-bold fs-5">Mã phiếu: #PX@Model.MaPX</div>
+                <div class="small text-muted">Ngày xuất: @Model.NgayXuat.ToString("dd/MM/yyyy HH:mm")</div>
+                @if (Model.MaYC.HasValue)
+                {
+                    <div class="small text-muted">Theo yêu cầu: #YC@Model.MaYC.Value</div>
+                }
+            </div>
+        </div>
+
+        <h4 class="text-center fw-bold text-uppercase mb-4" style="letter-spacing: 0.04em;">
+            PHIẾU XUẤT KHO THIẾT BỊ CHI TIẾT
+        </h4>
+
+        <div class="row g-3 mb-4 small">
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded border h-100">
+                    <div class="text-muted mb-1">Thông tin bàn giao</div>
+                    <div><strong>Thủ kho xuất hàng:</strong> @(string.IsNullOrWhiteSpace(Model.NguoiXuat) ? "Thủ kho FPT" : Model.NguoiXuat)</div>
+                    <div><strong>Kỹ thuật viên nhận:</strong> @Model.NguoiNhanKTV</div>
+                    <div><strong>Thời gian xuất:</strong> @Model.NgayXuat.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded border h-100">
+                    <div class="text-muted mb-1">Mục đích / Khách hàng lắp đặt</div>
+                    @if (yeuCau != null)
+                    {
+                        <div><strong>Khách hàng / HĐ:</strong> @yeuCau.KhachHangHopDong</div>
+                        <div><strong>Ghi chú KTV:</strong> @(string.IsNullOrWhiteSpace(yeuCau.LyDoGhiChu) ? "—" : yeuCau.LyDoGhiChu)</div>
+                    }
+                    else
+                    {
+                        <div><strong>Ghi chú xuất kho:</strong> @(string.IsNullOrWhiteSpace(Model.GhiChu) ? "Xuất trực tiếp tại kho" : Model.GhiChu)</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered align-middle mb-0">
+                <thead>
+                    <tr class="table-light">
+                        <th class="text-center" style="width: 50px;">STT</th>
+                        <th style="width: 82px;">Mã TB</th>
+                        <th>Tên thiết bị</th>
+                        <th>Loại thiết bị</th>
+                        <th>Thông số / Gói áp dụng</th>
+                        <th>Serial / MAC</th>
+                        <th class="text-center" style="width: 72px;">ĐVT</th>
+                        <th class="text-end" style="width: 90px;">SL</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr>
+                            <td class="text-center">@item.STT</td>
+                            <td class="fw-semibold">@item.MaCode</td>
+                            <td class="fw-bold">@item.TenTB</td>
+                            <td>@item.Loai</td>
+                            <td class="small">@item.MoTa</td>
+                            <td class="small"><code>@item.Serial</code></td>
+                            <td class="text-center">@item.Dvt</td>
+                            <td class="text-end fw-bold fs-6">@item.SoLuong</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        <th colspan="7" class="text-end">Tổng số lượng xuất (@items.Count dòng thiết bị):</th>
+                        <th class="text-end fs-5">@tongSoLuong</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+        {
+            <div class="mb-4 small">
+                <strong>Diễn giải / Ghi chú phiếu:</strong> @Model.GhiChu
+            </div>
+        }
+
+        <div class="row text-center mt-5 pt-3">
+            <div class="col-4">
+                <div class="fw-bold">Người lập phiếu</div>
+                <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+                <div class="mt-5 pt-3 small fw-semibold">@(string.IsNullOrWhiteSpace(Model.NguoiXuat) ? "Thủ kho FPT" : Model.NguoiXuat)</div>
+            </div>
+            <div class="col-4">
+                <div class="fw-bold">Thủ kho xuất hàng</div>
+                <div class="small text-muted">(Ký, xác nhận xuất kho)</div>
+                <div class="mt-5 pt-3 small fw-semibold">@(string.IsNullOrWhiteSpace(Model.NguoiXuat) ? "Thủ kho FPT" : Model.NguoiXuat)</div>
+            </div>
+            <div class="col-4">
+                <div class="fw-bold">Kỹ thuật viên nhận</div>
+                <div class="small text-muted">(Ký, nhận đủ thiết bị)</div>
+                <div class="mt-5 pt-3 small fw-semibold">@Model.NguoiNhanKTV</div>
+            </div>
+        </div>
+    </div>
+</div>

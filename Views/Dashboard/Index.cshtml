@@ -1,0 +1,360 @@
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Tổng quan kho";
+    var sapHetItems = ViewBag.SapHetItems as List<QuanLyKhoFPT.Models.ThietBi> ?? new();
+    var topKtvs = ViewBag.TopKtvs as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    int choDuyet = ViewBag.ChoDuyetCount != null ? (int)ViewBag.ChoDuyetCount : 0;
+    int sapHet = ViewBag.SapHetCount != null ? (int)ViewBag.SapHetCount : 0;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Bảng điều khiển Tổng quan Kho FPT</h2>
+        <p class="text-muted mb-0">Theo dõi nhanh tồn kho, biến động nhập xuất 7 ngày và yêu cầu từ kỹ thuật viên</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="ThietBi" asp-action="NhapKho" class="btn btn-success">+ Nhập kho</a>
+        <a asp-controller="ThietBi" asp-action="XuatKho" class="btn btn-primary">- Xuất kho</a>
+        <a asp-controller="ThietBi" asp-action="ExportTonKhoCsv" class="btn btn-outline-dark">Xuất Excel (CSV)</a>
+    </div>
+</div>
+
+@if (choDuyet > 0)
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-4">
+        <div>
+            <strong>Thông báo:</strong> Có <strong>@choDuyet</strong> yêu cầu xuất thiết bị từ kỹ thuật viên đang chờ Thủ kho duyệt.
+        </div>
+        <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet" class="btn btn-sm btn-dark">
+            Duyệt &amp; Xuất ngay &rarr;
+        </a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="card card-kpi card-kpi-accent-blue p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Tổng tồn kho</div>
+                    <div class="fs-2 fw-bold text-dark mt-1">@ViewBag.TongTonKho</div>
+                    <div class="small text-muted">@ViewBag.TongThietBi đầu thiết bị</div>
+                </div>
+                <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5 8 5.961 14.154 3.5zM15 4.239l-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet" class="text-decoration-none">
+            <div class="card card-kpi card-kpi-accent-orange p-3 h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-semibold">Yêu cầu chờ duyệt</div>
+                        <div class="fs-2 fw-bold @(choDuyet > 0 ? "text-warning" : "text-dark") mt-1">@choDuyet</div>
+                        <div class="small text-muted">Từ @ViewBag.TongKTV KTV hoạt động</div>
+                    </div>
+                    <div class="kpi-icon-box bg-warning bg-opacity-10 text-warning">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-controller="ThietBi" asp-action="LichSu" class="text-decoration-none">
+            <div class="card card-kpi card-kpi-accent-green p-3 h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-semibold">Phiếu Nhập / Xuất</div>
+                        <div class="fs-2 fw-bold text-dark mt-1">
+                            <span class="text-success">@ViewBag.TongPhieuNhap</span>
+                            <span class="text-muted fs-5">/</span>
+                            <span class="text-primary">@ViewBag.TongPhieuXuat</span>
+                        </div>
+                        <div class="small text-muted">@ViewBag.TongKhachHang khách hàng lắp đặt</div>
+                    </div>
+                    <div class="kpi-icon-box bg-success bg-opacity-10 text-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card card-kpi card-kpi-accent-red p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Sắp hết hàng (&le; 10)</div>
+                    <div class="fs-2 fw-bold @(sapHet > 0 ? "text-danger" : "text-success") mt-1">@sapHet</div>
+                    <div class="small text-muted">Thiết bị cần nhập thêm</div>
+                </div>
+                <div class="kpi-icon-box bg-danger bg-opacity-10 text-danger">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card card-panel h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Biến động Nhập / Xuất 7 ngày gần nhất</h5>
+                <div class="d-flex gap-3 small">
+                    <span><span class="badge" style="background-color: #16a34a;">&nbsp;</span> Nhập kho</span>
+                    <span><span class="badge" style="background-color: #f37021;">&nbsp;</span> Xuất kho</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="inOutBarChart" style="width: 100%; height: 270px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-panel h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Tỷ trọng tồn kho theo loại thiết bị</h5>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                <canvas id="categoryDonutChart" style="width: 220px; height: 220px;"></canvas>
+                <div id="donutLegend" class="w-100 mt-3 small"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card card-panel overflow-hidden h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Thiết bị tồn kho thấp (&le; 15)</h5>
+                <a asp-controller="ThietBi" asp-action="Index" class="small text-decoration-none">Xem tất cả &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">Thiết bị</th>
+                            <th class="text-end">Tồn kho</th>
+                            <th class="text-end pe-3">Nhập nhanh</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!sapHetItems.Any())
+                        {
+                            <tr><td colspan="3" class="text-center py-4 text-muted">Tất cả thiết bị đều đủ tồn kho.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var tb in sapHetItems)
+                            {
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">@tb.TenTB</div>
+                                        <div class="small text-muted">@(tb.LoaiThietBi?.TenLoai ?? "")</div>
+                                    </td>
+                                    <td class="text-end">
+                                        <span class="badge @(tb.SoLuongTon <= 10 ? "bg-danger" : "bg-warning text-dark")">
+                                            @tb.SoLuongTon @tb.DonViTinh
+                                        </span>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <a asp-controller="ThietBi" asp-action="NhapKho" asp-route-maTB="@tb.MaTB"
+                                           class="btn btn-outline-success btn-sm">+ Nhập</a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card card-panel overflow-hidden h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Thống kê xuất thiết bị theo KTV</h5>
+                <a asp-controller="ThietBi" asp-action="LichSu" asp-route-loaiPhieu="xuat" class="small text-decoration-none">Chi tiết &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">Kỹ thuật viên</th>
+                            <th class="text-end">Số phiếu xuất</th>
+                            <th class="text-end pe-3">Tổng SL đã nhận</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!topKtvs.Any())
+                        {
+                            <tr><td colspan="3" class="text-center py-4 text-muted">Chưa có dữ liệu xuất kho.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var item in topKtvs)
+                            {
+                                <tr>
+                                    <td class="ps-3 fw-semibold">@item.TenKTV</td>
+                                    <td class="text-end">@item.SoPhieu phiếu</td>
+                                    <td class="text-end pe-3 fw-bold text-primary">@item.TongSL</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const labels = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartLabels));
+            const nhapData = @Html.Raw(JsonSerializer.Serialize(ViewBag.NhapSeries));
+            const xuatData = @Html.Raw(JsonSerializer.Serialize(ViewBag.XuatSeries));
+            const loaiLabels = @Html.Raw(JsonSerializer.Serialize(ViewBag.LoaiLabels));
+            const loaiData = @Html.Raw(JsonSerializer.Serialize(ViewBag.LoaiData));
+
+            function drawBarChart() {
+                const canvas = document.getElementById('inOutBarChart');
+                if (!canvas) return;
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                const w = rect.width || 560;
+                const h = 270;
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, w, h);
+
+                const pad = { top: 20, right: 16, bottom: 34, left: 42 };
+                const plotW = w - pad.left - pad.right;
+                const plotH = h - pad.top - pad.bottom;
+                const maxVal = Math.max(10, ...nhapData, ...xuatData);
+                const yMax = Math.ceil(maxVal / 10) * 10;
+
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.fillStyle = '#64748b';
+                ctx.font = '12px system-ui, sans-serif';
+                ctx.textAlign = 'right';
+                for (let i = 0; i <= 4; i++) {
+                    const val = Math.round((yMax / 4) * i);
+                    const y = pad.top + plotH - (plotH * i / 4);
+                    ctx.beginPath();
+                    ctx.moveTo(pad.left, y);
+                    ctx.lineTo(w - pad.right, y);
+                    ctx.stroke();
+                    ctx.fillText(val, pad.left - 8, y + 4);
+                }
+
+                const groupW = plotW / labels.length;
+                const barW = Math.min(22, groupW * 0.28);
+
+                labels.forEach((lbl, idx) => {
+                    const cx = pad.left + groupW * idx + groupW / 2;
+                    const nhapH = (nhapData[idx] / yMax) * plotH;
+                    const xuatH = (xuatData[idx] / yMax) * plotH;
+
+                    // Nhap bar
+                    ctx.fillStyle = '#16a34a';
+                    ctx.fillRect(cx - barW - 2, pad.top + plotH - nhapH, barW, nhapH);
+
+                    // Xuat bar
+                    ctx.fillStyle = '#f37021';
+                    ctx.fillRect(cx + 2, pad.top + plotH - xuatH, barW, xuatH);
+
+                    // Values on bars
+                    ctx.fillStyle = '#334155';
+                    ctx.textAlign = 'center';
+                    ctx.font = 'bold 11px system-ui, sans-serif';
+                    if (nhapData[idx] > 0) ctx.fillText(nhapData[idx], cx - barW / 2 - 2, pad.top + plotH - nhapH - 5);
+                    if (xuatData[idx] > 0) ctx.fillText(xuatData[idx], cx + barW / 2 + 2, pad.top + plotH - xuatH - 5);
+
+                    // X axis label
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '12px system-ui, sans-serif';
+                    ctx.fillText(lbl, cx, h - 10);
+                });
+            }
+
+            function drawDonutChart() {
+                const canvas = document.getElementById('categoryDonutChart');
+                const legend = document.getElementById('donutLegend');
+                if (!canvas || !legend) return;
+
+                const colors = ['#005aab', '#f37021', '#16a34a', '#7c3aed', '#0891b2', '#eab308'];
+                const dpr = window.devicePixelRatio || 1;
+                const size = 220;
+                canvas.width = size * dpr;
+                canvas.height = size * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+
+                const total = loaiData.reduce((a, b) => a + b, 0);
+                const cx = size / 2, cy = size / 2, r = 90, inner = 52;
+
+                if (total === 0) {
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    let start = -Math.PI / 2;
+                    loaiData.forEach((val, i) => {
+                        const slice = (val / total) * Math.PI * 2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+                        ctx.arc(cx, cy, r, start, start + slice);
+                        ctx.closePath();
+                        ctx.fillStyle = colors[i % colors.length];
+                        ctx.fill();
+                        start += slice;
+                    });
+                }
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 20px system-ui, sans-serif';
+                ctx.fillText(total, cx, cy + 4);
+                ctx.fillStyle = '#64748b';
+                ctx.font = '11px system-ui, sans-serif';
+                ctx.fillText('Tổng tồn kho', cx, cy + 20);
+
+                legend.innerHTML = loaiLabels.map((lbl, i) => {
+                    const val = loaiData[i];
+                    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+                    const c = colors[i % colors.length];
+                    return `<div class="d-flex justify-content-between align-items-center mb-1">
+                        <span><span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:${c}"></span>${lbl}</span>
+                        <strong>${val} (${pct}%)</strong>
+                    </div>`;
+                }).join('');
+            }
+
+            drawBarChart();
+            drawDonutChart();
+            window.addEventListener('resize', drawBarChart);
+        })();
+    </script>
+}

@@ -1,0 +1,159 @@
+@model QuanLyKhoFPT.Models.PhieuXuat
+@{
+    ViewData["Title"] = "Xuất kho cho kỹ thuật viên";
+    var thietBis = ViewBag.ThietBis as List<QuanLyKhoFPT.Models.ThietBi> ?? new();
+    var ktvNames = ViewBag.KtvNames as List<string> ?? new();
+    int initialMaTB = Model.MaTB ?? 0;
+    string nextCode = ViewBag.NextMaHopDong as string ?? "HĐ HN-2026-0001";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0 text-primary">- Phiếu xuất kho (Hỗ trợ Combo &amp; Serial)</h3>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
+        </div>
+
+        <div class="card card-panel">
+            <div class="card-body p-4">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger py-2" role="alert">
+                        @ViewBag.Error
+                    </div>
+                }
+
+                <form asp-action="XuatKho" method="post">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">Danh sách thiết bị xuất kho</label>
+                            <button type="button" class="btn btn-outline-success btn-sm" id="btnAddRow">
+                                + Thêm thiết bị (Combo)
+                            </button>
+                        </div>
+                        <div class="table-responsive border rounded">
+                            <table class="table table-sm mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-2">Thiết bị</th>
+                                        <th style="width: 105px;">Số lượng</th>
+                                        <th>Serial / MAC (tùy chọn)</th>
+                                        <th>Tồn kho</th>
+                                        <th style="width: 50px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="xuatBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NguoiNhanKTV" class="form-label fw-semibold">Kỹ thuật viên nhận</label>
+                        <input asp-for="NguoiNhanKTV" list="ktvDatalist" class="form-control" placeholder="Chọn hoặc nhập tên kỹ thuật viên..." required />
+                        <datalist id="ktvDatalist">
+                            @foreach (var name in ktvNames)
+                            {
+                                <option value="@name"></option>
+                            }
+                        </datalist>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+                            <label asp-for="GhiChu" class="form-label fw-semibold mb-0">Ghi chú / Mã đơn hàng</label>
+                            <button type="button" class="badge bg-light text-primary border demo-chip" id="btnInsertNextOrder">
+                                + Chèn mã đơn tiếp theo: <strong>@nextCode</strong>
+                            </button>
+                        </div>
+                        <textarea asp-for="GhiChu" id="inputGhiChu" class="form-control" rows="2"
+                                  placeholder="VD: @nextCode - Triển khai khu vực Cầu Giấy, bảo trì khách hàng..."></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">Xác nhận xuất &amp; In phiếu</button>
+                        <a asp-action="Index" class="btn btn-light border">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const devices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                thietBis.Select(t => new { maTB = t.MaTB, tenTB = t.TenTB, ton = t.SoLuongTon, dvt = t.DonViTinh })
+            ));
+            const deviceMap = Object.fromEntries(devices.map(d => [String(d.maTB), d]));
+            const body = document.getElementById('xuatBody');
+            const btnAdd = document.getElementById('btnAddRow');
+
+            function buildOptions(selectedId) {
+                return `<option value="0">-- Chọn thiết bị --</option>` + devices.map(d =>
+                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>${d.tenTB} (tồn: ${d.ton} ${d.dvt})</option>`
+                ).join('');
+            }
+
+            function updateStock(tr) {
+                const sel = tr.querySelector('select[name="maTBs"]');
+                const qty = tr.querySelector('input[name="soLuongs"]');
+                const cell = tr.querySelector('.stock-cell');
+                const info = deviceMap[sel.value];
+                if (!info) {
+                    cell.innerHTML = '<span class="text-muted small">—</span>';
+                    return;
+                }
+                const want = Math.max(0, parseInt(qty.value || '0', 10));
+                const remain = info.ton - want;
+                const cls = remain < 0 ? 'text-danger' : 'text-primary';
+                const warn = remain < 0 ? ' (Quá tồn!)' : '';
+                cell.innerHTML = `<span class="small ${cls} fw-semibold">${info.ton} &rarr; ${remain} ${info.dvt}${warn}</span>`;
+            }
+
+            function addRow(selectedId = 0, qtyVal = 1) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="ps-2">
+                        <select name="maTBs" class="form-select form-select-sm">${buildOptions(selectedId)}</select>
+                    </td>
+                    <td>
+                        <input name="soLuongs" type="number" min="1" value="${qtyVal}" class="form-control form-control-sm" />
+                    </td>
+                    <td>
+                        <input name="serials" type="text" class="form-control form-control-sm" placeholder="VD: SN-88210..." />
+                    </td>
+                    <td class="stock-cell"></td>
+                    <td class="text-end pe-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm btn-rm">&times;</button>
+                    </td>
+                `;
+                body.appendChild(tr);
+
+                const sel = tr.querySelector('select[name="maTBs"]');
+                const qty = tr.querySelector('input[name="soLuongs"]');
+                tr.querySelector('.btn-rm').addEventListener('click', () => {
+                    if (body.children.length > 1) tr.remove();
+                });
+                sel.addEventListener('change', () => updateStock(tr));
+                qty.addEventListener('input', () => updateStock(tr));
+                updateStock(tr);
+            }
+
+            btnAdd.addEventListener('click', () => addRow(0, 1));
+            addRow(@initialMaTB, 1);
+
+            const btnInsertNext = document.getElementById('btnInsertNextOrder');
+            const inputGhiChu = document.getElementById('inputGhiChu');
+            if (btnInsertNext && inputGhiChu) {
+                btnInsertNext.addEventListener('click', function () {
+                    const code = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(nextCode));
+                    if (!inputGhiChu.value.startsWith(code)) {
+                        inputGhiChu.value = code + ' - ' + inputGhiChu.value;
+                    }
+                    inputGhiChu.focus();
+                });
+            }
+        })();
+    </script>
+}

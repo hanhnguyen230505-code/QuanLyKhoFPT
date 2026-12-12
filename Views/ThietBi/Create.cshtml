@@ -4,81 +4,60 @@
 }
 
 <div class="row justify-content-center">
-    <div class="col-lg-7">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="fw-bold mb-0">Thêm thiết bị mới</h3>
-            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
-        </div>
-
-        <div class="card card-panel">
-            <div class="card-body p-4">
-                <form asp-action="Create" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-4">
-                            <label asp-for="MaCode" class="form-label fw-semibold"></label>
-                            <input asp-for="MaCode" class="form-control" placeholder="VD: TB10" />
-                        </div>
-                        <div class="col-md-8">
-                            <label asp-for="TenTB" class="form-label fw-semibold"></label>
-                            <input asp-for="TenTB" class="form-control" placeholder="VD: Internet Hub BE6500C hoặc Modem Wi-Fi 6 băng tần kép" />
-                            <span asp-validation-for="TenTB" class="text-danger small"></span>
-                        </div>
+    <div class="col-12 col-lg-7">
+        <div class="card-clean p-4">
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="kpi-icon" style="background: #fff2e8; color: #f37021;">
+                        <i class="bi bi-plus-square-fill"></i>
                     </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-5">
-                            <label asp-for="MaLoai" class="form-label fw-semibold"></label>
-                            <select asp-for="MaLoai" asp-items="ViewBag.MaLoai" class="form-select">
-                                <option value="">-- Chọn loại thiết bị --</option>
-                            </select>
-                            <span asp-validation-for="MaLoai" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="DonViTinh" class="form-label fw-semibold"></label>
-                            <input asp-for="DonViTinh" class="form-control" placeholder="VD: Cái, Bộ..." />
-                            <span asp-validation-for="DonViTinh" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-3">
-                            <label asp-for="SoLuongTon" class="form-label fw-semibold"></label>
-                            <input asp-for="SoLuongTon" type="number" min="0" class="form-control" />
-                            <span asp-validation-for="SoLuongTon" class="text-danger small"></span>
-                        </div>
+                    <div>
+                        <h5 class="fw-bold mb-0">Thêm thiết bị mới vào kho</h5>
+                        <div class="small text-muted">Khai báo thông tin và tồn kho ban đầu</div>
                     </div>
-
-                    <div class="mb-3">
-                        <label asp-for="VaiTroKyThuat" class="form-label fw-semibold"></label>
-                        <input asp-for="VaiTroKyThuat" class="form-control" placeholder="VD: Nhận tín hiệu quang và phát Wi-Fi trung tâm..." />
-                    </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-5">
-                            <label asp-for="GiaLe" class="form-label fw-semibold"></label>
-                            <input asp-for="GiaLe" class="form-control" placeholder="VD: Không bán lẻ / 500.000đ/máy" />
-                        </div>
-                        <div class="col-md-7">
-                            <label asp-for="CachTinhTien" class="form-label fw-semibold"></label>
-                            <input asp-for="CachTinhTien" class="form-control" placeholder="VD: Gồm trong gói từ 195.000đ/tháng" />
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label asp-for="MoTa" class="form-label fw-semibold"></label>
-                        <textarea asp-for="MoTa" class="form-control" rows="2" placeholder="Ghi chú thêm về gói cước / phí hòa mạng..."></textarea>
-                        <span asp-validation-for="MoTa" class="text-danger small"></span>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-fpt px-4">Lưu thiết bị</button>
-                        <a asp-action="Index" class="btn btn-light border">Hủy</a>
-                    </div>
-                </form>
+                </div>
+                <a asp-action="Index" class="btn btn-light border btn-sm btn-rounded">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại
+                </a>
             </div>
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="TenTB" class="form-label fw-semibold"></label>
+                    <input asp-for="TenTB" class="form-control" placeholder="VD: Modem Wi-Fi 6 AX3000C" required />
+                    <span asp-validation-for="TenTB" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="MaLoai" class="form-label fw-semibold">Loại thiết bị</label>
+                        <select asp-for="MaLoai" asp-items="ViewBag.MaLoai" class="form-select" required>
+                            <option value="">-- Chọn loại thiết bị --</option>
+                        </select>
+                        <span asp-validation-for="MaLoai" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DonViTinh" class="form-label fw-semibold"></label>
+                        <input asp-for="DonViTinh" class="form-control" placeholder="Cái / Bộ / Mét" required />
+                        <span asp-validation-for="DonViTinh" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="SoLuongTon" class="form-label fw-semibold"></label>
+                        <input asp-for="SoLuongTon" type="number" min="0" class="form-control" />
+                        <span asp-validation-for="SoLuongTon" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a asp-action="Index" class="btn btn-light border btn-rounded px-4">Hủy</a>
+                    <button type="submit" class="btn btn-fpt btn-rounded px-4">
+                        <i class="bi bi-check-lg me-1"></i> Lưu thiết bị
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

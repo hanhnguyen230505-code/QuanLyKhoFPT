@@ -1,292 +1,175 @@
-@using Microsoft.EntityFrameworkCore
-@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
-@inject QuanLyKhoFPT.Data.AppDbContext Db
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
 @{
-    var currentUser = HttpContextAccessor.HttpContext?.Session.GetString("User");
-    var currentRole = HttpContextAccessor.HttpContext?.Session.GetString("Role");
-    bool isThuKho = currentRole == "ThuKho";
-    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var action = ViewContext.RouteData.Values["action"]?.ToString();
-
-    var pendingRequests = isThuKho
-        ? Db.YeuCauXuats
-            .Include(y => y.ThietBi)
-            .Include(y => y.ChiTiets).ThenInclude(c => c.ThietBi)
-            .Where(y => y.TrangThai == "ChoDuyet")
-            .OrderByDescending(y => y.NgayYeuCau)
-            .Take(8)
-            .ToList()
-        : new List<QuanLyKhoFPT.Models.YeuCauXuat>();
-    var pendingCount = isThuKho
-        ? Db.YeuCauXuats.Count(y => y.TrangThai == "ChoDuyet")
-        : 0;
+    var userName = HttpContextAccessor.HttpContext?.Session.GetString("User") ?? "Thủ kho FPT";
+    var userRole = HttpContextAccessor.HttpContext?.Session.GetString("Role") ?? "ThuKho";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var avatarChar = string.IsNullOrEmpty(userName) ? "F" : userName.Substring(0, 1).ToUpper();
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Quản Lý Kho FPT Telecom</title>
+    <title>@ViewData["Title"] - Quản Lý Kho FPT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/QuanLyKhoFPT.styles.css" asp-append-version="true" />
 </head>
 <body>
-    @if (!string.IsNullOrEmpty(currentUser))
-    {
-        <header class="no-print">
-            <div class="fpt-tricolor-bar"></div>
-            <nav class="navbar navbar-expand-xl navbar-dark navbar-fpt mb-4">
-                <div class="container">
-                    <a class="navbar-brand d-flex align-items-center gap-2"
-                       asp-controller="@(isThuKho ? "Dashboard" : "YeuCauXuat")" asp-action="Index">
-                        <span class="navbar-logo-pill">
-                            <img src="~/images/fpt-telecom-logo.png" alt="FPT Telecom" />
-                        </span>
-                        <span class="d-none d-sm-inline fs-6">Quản Lý Kho</span>
-                    </a>
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
-                            aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu">
-                        <span class="navbar-toggler-icon"></span>
-                    </button>
-                    <div class="collapse navbar-collapse" id="mainNavbar">
-                        <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-1">
-                            @if (isThuKho)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link @(controller == "Dashboard" ? "active" : "")"
-                                       asp-controller="Dashboard" asp-action="Index">
-                                        Tổng quan
-                                    </a>
-                                </li>
-                            }
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "ThietBi" && action == "Index" ? "active" : "")"
-                                   asp-controller="ThietBi" asp-action="Index">
-                                    @(isThuKho ? "Thiết bị" : "Tồn kho")
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "BangGia" ? "active" : "")"
-                                   asp-controller="BangGia" asp-action="Index">
-                                    Bảng giá &amp; Combo
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "YeuCauXuat" ? "active" : "")"
-                                   asp-controller="YeuCauXuat" asp-action="Index">
-                                    Yêu cầu xuất
-                                    @if (isThuKho && pendingCount > 0)
-                                    {
-                                        <span class="badge bg-danger rounded-pill ms-1" id="navPendingBadge">@pendingCount</span>
-                                    }
-                                    else if (isThuKho)
-                                    {
-                                        <span class="badge bg-danger rounded-pill ms-1 d-none" id="navPendingBadge">0</span>
-                                    }
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "KhachHang" ? "active" : "")"
-                                   asp-controller="KhachHang" asp-action="Index">
-                                    Khách hàng
-                                </a>
-                            </li>
-                            @if (isThuKho)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link @(controller == "LoaiThietBi" ? "active" : "")"
-                                       asp-controller="LoaiThietBi" asp-action="Index">
-                                        Loại thiết bị
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link @(controller == "ThietBi" && action == "NhapKho" ? "active" : "")"
-                                       asp-controller="ThietBi" asp-action="NhapKho">
-                                        Nhập kho
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link @(controller == "ThietBi" && action == "XuatKho" ? "active" : "")"
-                                       asp-controller="ThietBi" asp-action="XuatKho">
-                                        Xuất kho
-                                    </a>
-                                </li>
-                            }
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "ThietBi" && action == "LichSu" ? "active" : "")"
-                                   asp-controller="ThietBi" asp-action="LichSu">
-                                    Lịch sử
-                                </a>
-                            </li>
-                            @if (isThuKho)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link @(controller == "NguoiDung" ? "active" : "")"
-                                       asp-controller="NguoiDung" asp-action="Index">
-                                        Tài khoản
-                                    </a>
-                                </li>
-                            }
-                        </ul>
+    <div class="app-shell">
+        <!-- Desktop Sidebar -->
+        <aside class="app-sidebar">
+            <a class="sidebar-brand" asp-controller="ThietBi" asp-action="Index">
+                <div class="brand-badge">
+                    <i class="bi bi-box-seam-fill"></i>
+                </div>
+                <div>
+                    <div class="brand-title">FPT Warehouse</div>
+                    <div class="brand-subtitle">Quản lý kho thiết bị</div>
+                </div>
+            </a>
 
-                        <div class="d-flex align-items-center gap-2 text-white">
-                            @if (isThuKho)
-                            {
-                                <div class="dropdown">
-                                    <button class="btn btn-outline-light btn-sm position-relative" type="button"
-                                            id="notifBellBtn" data-bs-toggle="dropdown" aria-expanded="false"
-                                            title="Thông báo yêu cầu xuất thiết bị từ KTV">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901" />
-                                        </svg>
-                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger @(pendingCount > 0 ? "" : "d-none")"
-                                              id="bellPendingBadge">
-                                            @pendingCount
-                                        </span>
-                                    </button>
-                                    <div class="dropdown-menu dropdown-menu-end shadow p-0" aria-labelledby="notifBellBtn"
-                                         style="width: 350px; max-width: 90vw;">
-                                        <div class="p-2 px-3 border-bottom bg-light d-flex justify-content-between align-items-center">
-                                            <span class="fw-bold small text-dark">Thông báo yêu cầu KTV</span>
-                                            <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet"
-                                               class="small text-decoration-none">Xem tất cả</a>
-                                        </div>
-                                        <div id="notifDropdownList" style="max-height: 300px; overflow-y: auto;">
-                                            @if (!pendingRequests.Any())
-                                            {
-                                                <div class="p-3 text-center text-muted small">
-                                                    Không có yêu cầu mới cần duyệt.
-                                                </div>
-                                            }
-                                            else
-                                            {
-                                                foreach (var req in pendingRequests)
-                                                {
-                                                    var summary = req.ChiTiets.Any()
-                                                        ? string.Join(" + ", req.ChiTiets.Select(c => $"{c.SoLuong} {c.ThietBi?.DonViTinh ?? ""} {c.ThietBi?.TenTB ?? ""}".Trim()))
-                                                        : $"{req.SoLuong} {req.ThietBi?.DonViTinh ?? ""} {req.ThietBi?.TenTB ?? ""}".Trim();
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Tổng quan &amp; Kho</div>
+                <a class="sidebar-link @(controller == "ThietBi" && (action == "Index" || action == "Create" || action == "Edit") ? "active" : "")"
+                   asp-controller="ThietBi" asp-action="Index">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Kho thiết bị</span>
+                </a>
+                <a class="sidebar-link @(controller == "LoaiThietBi" ? "active" : "")"
+                   asp-controller="LoaiThietBi" asp-action="Index">
+                    <i class="bi bi-tags-fill"></i>
+                    <span>Loại thiết bị</span>
+                </a>
 
-                                                    <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet"
-                                                       class="dropdown-item py-2 px-3 border-bottom text-wrap">
-                                                        <div class="d-flex justify-content-between small">
-                                                            <strong class="text-dark">@req.TenKTV</strong>
-                                                            <span class="text-muted">@req.NgayYeuCau.ToString("HH:mm dd/MM")</span>
-                                                        </div>
-                                                        <div class="small text-primary fw-semibold">@summary</div>
-                                                        <div class="small text-muted text-truncate">@req.KhachHangHopDong</div>
-                                                    </a>
-                                                }
-                                            }
-                                        </div>
-                                    </div>
-                                </div>
-                            }
+                <div class="nav-section-label mt-3">Nghiệp vụ kho</div>
+                <a class="sidebar-link @(controller == "ThietBi" && action == "NhapKho" ? "active" : "")"
+                   asp-controller="ThietBi" asp-action="NhapKho">
+                    <i class="bi bi-box-arrow-in-down"></i>
+                    <span>Nhập kho</span>
+                </a>
+                <a class="sidebar-link @(controller == "ThietBi" && action == "XuatKho" ? "active" : "")"
+                   asp-controller="ThietBi" asp-action="XuatKho">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                    <span>Xuất kho KTV</span>
+                </a>
+                <a class="sidebar-link @(controller == "ThietBi" && action == "LichSu" ? "active" : "")"
+                   asp-controller="ThietBi" asp-action="LichSu">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Lịch sử Nhập / Xuất</span>
+                </a>
+            </nav>
 
-                            <div class="dropdown">
-                                <button class="btn btn-outline-light btn-sm dropdown-toggle d-flex align-items-center gap-2"
-                                        type="button" id="userMenuBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <span class="fw-semibold">@currentUser</span>
-                                    <span class="badge @(isThuKho ? "bg-warning text-dark" : "bg-info text-dark")" style="font-size: 0.72rem;">
-                                        @(isThuKho ? "Thủ kho" : "KTV")
-                                    </span>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userMenuBtn">
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
-                                            Đổi mật khẩu
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider" /></li>
-                                    <li>
-                                        <a class="dropdown-item text-danger" asp-controller="Account" asp-action="Logout">
-                                            Đăng xuất
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar">@avatarChar</div>
+                    <div class="overflow-hidden">
+                        <div class="text-white fw-semibold text-truncate" style="font-size: 0.9rem;">@userName</div>
+                        <div class="text-secondary" style="font-size: 0.75rem;">@userRole</div>
                     </div>
                 </div>
-            </nav>
-        </header>
-    }
-
-    <div class="container">
-        <main role="main" class="pb-4">
-            @if (TempData["Success"] != null)
-            {
-                <div class="alert alert-success alert-dismissible fade show shadow-sm no-print" role="alert">
-                    <strong>Thành công:</strong> @TempData["Success"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-                </div>
-            }
-            @if (TempData["Error"] != null)
-            {
-                <div class="alert alert-danger alert-dismissible fade show shadow-sm no-print" role="alert">
-                    <strong>Lỗi:</strong> @TempData["Error"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-                </div>
-            }
-
-            @RenderBody()
-        </main>
-    </div>
-
-    @if (!string.IsNullOrEmpty(currentUser))
-    {
-        <footer class="footer-fpt text-muted small no-print">
-            <div class="container d-flex justify-content-between">
-                <span>&copy; 2026 - Hệ thống Quản Lý Kho Thiết Bị FPT Telecom</span>
-                <span>ASP.NET Core 8 &bull; SQLite</span>
+                <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-light btn-sm w-100 btn-rounded">
+                    <i class="bi bi-box-arrow-right me-1"></i> Đăng xuất
+                </a>
             </div>
-        </footer>
-    }
+        </aside>
+
+        <!-- Mobile Offcanvas Sidebar -->
+        <div class="offcanvas offcanvas-start text-bg-dark" tabindex="-1" id="mobileSidebar" style="background: #0f172a;">
+            <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="brand-badge" style="width: 34px; height: 34px; font-size: 1rem;">
+                        <i class="bi bi-box-seam-fill"></i>
+                    </div>
+                    <span class="fw-bold">FPT Warehouse</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column justify-content-between">
+                <div>
+                    <a class="sidebar-link @(controller == "ThietBi" && action == "Index" ? "active" : "")" asp-controller="ThietBi" asp-action="Index">
+                        <i class="bi bi-grid-1x2-fill"></i><span>Kho thiết bị</span>
+                    </a>
+                    <a class="sidebar-link @(controller == "LoaiThietBi" ? "active" : "")" asp-controller="LoaiThietBi" asp-action="Index">
+                        <i class="bi bi-tags-fill"></i><span>Loại thiết bị</span>
+                    </a>
+                    <a class="sidebar-link @(controller == "ThietBi" && action == "NhapKho" ? "active" : "")" asp-controller="ThietBi" asp-action="NhapKho">
+                        <i class="bi bi-box-arrow-in-down"></i><span>Nhập kho</span>
+                    </a>
+                    <a class="sidebar-link @(controller == "ThietBi" && action == "XuatKho" ? "active" : "")" asp-controller="ThietBi" asp-action="XuatKho">
+                        <i class="bi bi-box-arrow-up-right"></i><span>Xuất kho KTV</span>
+                    </a>
+                    <a class="sidebar-link @(controller == "ThietBi" && action == "LichSu" ? "active" : "")" asp-controller="ThietBi" asp-action="LichSu">
+                        <i class="bi bi-clock-history"></i><span>Lịch sử Nhập / Xuất</span>
+                    </a>
+                </div>
+                <div class="pt-3 border-top border-secondary border-opacity-25">
+                    <div class="mb-2 small text-secondary">Đang đăng nhập: <strong class="text-white">@userName</strong></div>
+                    <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-light btn-sm w-100">
+                        <i class="bi bi-box-arrow-right me-1"></i> Đăng xuất
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-light border d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h5 class="mb-0 fw-bold">@ViewData["Title"]</h5>
+                        <div class="text-muted small d-none d-sm-block">Hệ thống quản lý tồn kho thiết bị FPT Telecom</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-controller="ThietBi" asp-action="NhapKho" class="btn btn-success btn-sm btn-rounded px-3 d-none d-md-inline-flex align-items-center gap-1">
+                        <i class="bi bi-plus-circle"></i> Nhập kho
+                    </a>
+                    <a asp-controller="ThietBi" asp-action="XuatKho" class="btn btn-fpt btn-sm px-3 d-none d-md-inline-flex align-items-center gap-1">
+                        <i class="bi bi-send"></i> Xuất kho KTV
+                    </a>
+                    <span class="badge bg-light text-secondary border px-2 py-2 d-none d-xl-inline-flex align-items-center gap-1">
+                        <span class="rounded-circle bg-success d-inline-block" style="width: 7px; height: 7px;"></span>
+                        SQLite Ready
+                    </span>
+                </div>
+            </header>
+
+            <main class="app-content">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4" role="alert">
+                        <i class="bi bi-check-circle-fill fs-5"></i>
+                        <div>@TempData["Success"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <div>@TempData["Error"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    @if (isThuKho)
-    {
-        <script>
-            (function () {
-                async function refreshNotifications() {
-                    try {
-                        const res = await fetch('/YeuCauXuat/PendingCount');
-                        if (!res.ok) return;
-                        const data = await res.json();
-                        const bellBadge = document.getElementById('bellPendingBadge');
-                        const navBadge = document.getElementById('navPendingBadge');
-                        const listEl = document.getElementById('notifDropdownList');
-
-                        [bellBadge, navBadge].forEach(el => {
-                            if (!el) return;
-                            el.textContent = data.count;
-                            el.classList.toggle('d-none', data.count <= 0);
-                        });
-
-                        if (listEl) {
-                            if (!data.items || data.items.length === 0) {
-                                listEl.innerHTML = '<div class="p-3 text-center text-muted small">Không có yêu cầu mới cần duyệt.</div>';
-                            } else {
-                                listEl.innerHTML = data.items.slice(0, 8).map(item => `
-                                    <a href="/YeuCauXuat?trangThai=ChoDuyet" class="dropdown-item py-2 px-3 border-bottom text-wrap">
-                                        <div class="d-flex justify-content-between small">
-                                            <strong class="text-dark">${item.tenKTV}</strong>
-                                            <span class="text-muted">${item.thoiGian}</span>
-                                        </div>
-                                        <div class="small text-primary fw-semibold">${item.summary}</div>
-                                        <div class="small text-muted text-truncate">${item.khachHang}</div>
-                                    </a>
-                                `).join('');
-                            }
-                        }
-                    } catch (_) { }
-                }
-                setInterval(refreshNotifications, 10000);
-            })();
-        </script>
-    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

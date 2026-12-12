@@ -5,75 +5,102 @@
 }
 
 <div class="row justify-content-center">
-    <div class="col-lg-7">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="fw-bold mb-0 text-success">+ Phiếu nhập kho</h3>
-            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
-        </div>
-
-        <div class="card card-panel">
-            <div class="card-body p-4">
-                @if (ViewBag.Error != null)
-                {
-                    <div class="alert alert-danger py-2" role="alert">
-                        @ViewBag.Error
+    <div class="col-12 col-lg-7">
+        <div class="card-clean p-4">
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;">
+                        <i class="bi bi-box-arrow-in-down"></i>
                     </div>
-                }
-
-                <form asp-action="NhapKho" method="post">
-                    <div class="mb-3">
-                        <label asp-for="MaTB" class="form-label fw-semibold">Thiết bị cần nhập</label>
-                        <select asp-for="MaTB" asp-items="ViewBag.MaTB" class="form-select" id="selectThietBi">
-                            <option value="0">-- Chọn thiết bị --</option>
-                        </select>
-                        <div id="stockPreview" class="form-text mt-2"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">Lập phiếu nhập kho</h5>
+                        <div class="small text-muted">Số lượng tồn kho sẽ tự động được cộng thêm</div>
                     </div>
-
-                    <div class="mb-3">
-                        <label asp-for="SoLuong" class="form-label fw-semibold">Số lượng nhập</label>
-                        <input asp-for="SoLuong" type="number" min="1" class="form-control" id="inputSoLuong" />
-                    </div>
-
-                    <div class="mb-4">
-                        <label asp-for="GhiChu" class="form-label fw-semibold">Ghi chú</label>
-                        <textarea asp-for="GhiChu" class="form-control" rows="3"
-                                  placeholder="VD: Nhập từ tổng kho miền Bắc, lô hàng tháng..."></textarea>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-success px-4">Xác nhận nhập kho</button>
-                        <a asp-action="Index" class="btn btn-light border">Hủy</a>
-                    </div>
-                </form>
+                </div>
+                <a asp-action="Index" class="btn btn-light border btn-sm btn-rounded">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại
+                </a>
             </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger border-0 rounded-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>@ViewBag.Error</span>
+                </div>
+            }
+
+            <form asp-action="NhapKho" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label asp-for="MaTB" class="form-label fw-semibold">Chọn thiết bị nhập</label>
+                    <select asp-for="MaTB" id="selectThietBi" class="form-select" required>
+                        <option value="">-- Chọn thiết bị --</option>
+                        @foreach (var tb in thietBis)
+                        {
+                            if (Model.MaTB == tb.MaTB)
+                            {
+                                <option value="@tb.MaTB" data-ton="@tb.SoLuongTon" data-dvt="@tb.DonViTinh" selected>
+                                    @tb.TenTB (Tồn: @tb.SoLuongTon @tb.DonViTinh)
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@tb.MaTB" data-ton="@tb.SoLuongTon" data-dvt="@tb.DonViTinh">
+                                    @tb.TenTB (Tồn: @tb.SoLuongTon @tb.DonViTinh)
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div id="stockPreview" class="alert alert-light border d-none align-items-center justify-content-between py-2 px-3 mb-3">
+                    <span class="small text-muted">Tồn kho hiện tại:</span>
+                    <span class="fw-bold text-success" id="stockText"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SoLuong" class="form-label fw-semibold">Số lượng nhập</label>
+                    <input asp-for="SoLuong" type="number" min="1" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="GhiChu" class="form-label fw-semibold">Ghi chú phiếu nhập</label>
+                    <textarea asp-for="GhiChu" class="form-control" rows="3" placeholder="VD: Nhập từ tổng kho, mã lô hàng..."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a asp-action="Index" class="btn btn-light border btn-rounded px-4">Hủy</a>
+                    <button type="submit" class="btn btn-success btn-rounded px-4">
+                        <i class="bi bi-check-circle me-1"></i> Xác nhận nhập kho
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 @section Scripts {
     <script>
-        (function () {
-            const stockData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                thietBis.ToDictionary(t => t.MaTB, t => new { ton = t.SoLuongTon, dvt = t.DonViTinh })
-            ));
-            const selectEl = document.getElementById('selectThietBi');
-            const qtyEl = document.getElementById('inputSoLuong');
-            const previewEl = document.getElementById('stockPreview');
+        const selectEl = document.getElementById('selectThietBi');
+        const previewEl = document.getElementById('stockPreview');
+        const stockTextEl = document.getElementById('stockText');
 
-            function updatePreview() {
-                const id = selectEl.value;
-                const info = stockData[id];
-                if (!info) {
-                    previewEl.innerHTML = '';
-                    return;
-                }
-                const add = Math.max(0, parseInt(qtyEl.value || '0', 10));
-                previewEl.innerHTML = `Tồn hiện tại: <strong>${info.ton} ${info.dvt}</strong> &rarr; Sau nhập: <strong class="text-success">${info.ton + add} ${info.dvt}</strong>`;
+        function updateStockPreview() {
+            const opt = selectEl.options[selectEl.selectedIndex];
+            const ton = opt ? opt.getAttribute('data-ton') : null;
+            const dvt = opt ? opt.getAttribute('data-dvt') : '';
+            if (ton !== null) {
+                previewEl.classList.remove('d-none');
+                previewEl.classList.add('d-flex');
+                stockTextEl.textContent = ton + ' ' + dvt;
+            } else {
+                previewEl.classList.add('d-none');
+                previewEl.classList.remove('d-flex');
             }
-
-            selectEl.addEventListener('change', updatePreview);
-            qtyEl.addEventListener('input', updatePreview);
-            updatePreview();
-        })();
+        }
+        selectEl.addEventListener('change', updateStockPreview);
+        updateStockPreview();
     </script>
 }

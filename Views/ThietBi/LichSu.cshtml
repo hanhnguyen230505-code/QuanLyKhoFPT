@@ -1,98 +1,121 @@
 @{
-    ViewData["Title"] = "Lịch sử nhập / xuất kho";
+    ViewData["Title"] = "Lịch sử Nhập / Xuất kho";
+    var phieuNhaps = ViewBag.PhieuNhaps as List<QuanLyKhoFPT.Models.PhieuNhap> ?? new();
+    var phieuXuats = ViewBag.PhieuXuats as List<QuanLyKhoFPT.Models.PhieuXuat> ?? new();
     string loaiPhieu = ViewBag.LoaiPhieu as string ?? "all";
     string? keyword = ViewBag.Keyword as string;
-    string? tuNgay = ViewBag.TuNgay as string;
-    string? denNgay = ViewBag.DenNgay as string;
-    var nhaps = ViewBag.PhieuNhaps as List<QuanLyKhoFPT.Models.PhieuNhap> ?? new();
-    var xuats = ViewBag.PhieuXuats as List<QuanLyKhoFPT.Models.PhieuXuat> ?? new();
-    bool showNhap = loaiPhieu == "all" || loaiPhieu == "nhap";
-    bool showXuat = loaiPhieu == "all" || loaiPhieu == "xuat";
+
+    var tongNhapSL = phieuNhaps.Sum(p => p.SoLuong);
+    var tongXuatSL = phieuXuats.Sum(p => p.SoLuong);
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-        <h2 class="fw-bold mb-1">Lịch sử nhập / xuất kho</h2>
-        <p class="text-muted mb-0">Theo dõi toàn bộ phiếu nhập hàng, xuất thiết bị theo ngày và xuất báo cáo CSV</p>
+<!-- Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Tổng phiếu nhập</div>
+                <div class="kpi-value text-success">@phieuNhaps.Count</div>
+                <div class="small text-muted mt-1">Tổng số lượng nhập: <strong>+@tongNhapSL</strong></div>
+            </div>
+            <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;">
+                <i class="bi bi-box-arrow-in-down"></i>
+            </div>
+        </div>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a asp-action="ExportLichSuCsv" asp-route-loaiPhieu="@loaiPhieu" asp-route-keyword="@keyword"
-           asp-route-tuNgay="@tuNgay" asp-route-denNgay="@denNgay" class="btn btn-outline-dark btn-sm">
-            Xuất Excel (CSV)
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Tồn kho</a>
+    <div class="col-12 col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Tổng phiếu xuất</div>
+                <div class="kpi-value" style="color: #f37021;">@phieuXuats.Count</div>
+                <div class="small text-muted mt-1">Tổng số lượng xuất: <strong>-@tongXuatSL</strong></div>
+            </div>
+            <div class="kpi-icon" style="background: #fff2e8; color: #f37021;">
+                <i class="bi bi-box-arrow-up-right"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Tổng giao dịch</div>
+                <div class="kpi-value">@(phieuNhaps.Count + phieuXuats.Count)</div>
+                <div class="small text-muted mt-1">Cập nhật từ CSDL SQLite</div>
+            </div>
+            <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;">
+                <i class="bi bi-journal-text"></i>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="card card-panel mb-4">
-    <div class="card-body">
-        <form asp-action="LichSu" method="get" class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label for="loaiPhieu" class="form-label small fw-semibold text-muted">Loại phiếu</label>
-                <select id="loaiPhieu" name="loaiPhieu" class="form-select">
-                    <option value="all" selected="@(loaiPhieu == "all")">Tất cả (Nhập &amp; Xuất)</option>
-                    <option value="nhap" selected="@(loaiPhieu == "nhap")">Chỉ phiếu nhập (@nhaps.Count)</option>
-                    <option value="xuat" selected="@(loaiPhieu == "xuat")">Chỉ phiếu xuất (@xuats.Count)</option>
-                </select>
+<!-- Filter Bar -->
+<div class="card-clean p-3 p-md-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="LichSu" asp-route-loaiPhieu="all" asp-route-keyword="@keyword"
+               class="filter-pill @(loaiPhieu == "all" ? "active" : "")">
+                Tất cả (@(phieuNhaps.Count + phieuXuats.Count))
+            </a>
+            <a asp-action="LichSu" asp-route-loaiPhieu="nhap" asp-route-keyword="@keyword"
+               class="filter-pill @(loaiPhieu == "nhap" ? "active" : "")">
+                <i class="bi bi-arrow-down-circle"></i> Phiếu nhập (@phieuNhaps.Count)
+            </a>
+            <a asp-action="LichSu" asp-route-loaiPhieu="xuat" asp-route-keyword="@keyword"
+               class="filter-pill @(loaiPhieu == "xuat" ? "active" : "")">
+                <i class="bi bi-arrow-up-circle"></i> Phiếu xuất (@phieuXuats.Count)
+            </a>
+        </div>
+
+        <form asp-action="LichSu" method="get" class="d-flex gap-2" style="min-width: 280px;">
+            <input type="hidden" name="loaiPhieu" value="@loaiPhieu" />
+            <div class="input-group">
+                <input type="text" name="keyword" value="@keyword" class="form-control" placeholder="Tìm thiết bị, KTV, ghi chú..." />
+                <button type="submit" class="btn btn-fpt"><i class="bi bi-search"></i></button>
             </div>
-            <div class="col-md-2">
-                <label for="tuNgay" class="form-label small fw-semibold text-muted">Từ ngày</label>
-                <input type="date" id="tuNgay" name="tuNgay" value="@tuNgay" class="form-control" />
-            </div>
-            <div class="col-md-2">
-                <label for="denNgay" class="form-label small fw-semibold text-muted">Đến ngày</label>
-                <input type="date" id="denNgay" name="denNgay" value="@denNgay" class="form-control" />
-            </div>
-            <div class="col-md-3">
-                <label for="keyword" class="form-label small fw-semibold text-muted">Từ khóa</label>
-                <input type="text" id="keyword" name="keyword" value="@keyword" class="form-control"
-                       placeholder="Thiết bị, Serial, KTV, ghi chú..." />
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-dark flex-grow-1">Lọc</button>
-                <a asp-action="LichSu" class="btn btn-outline-secondary">Xóa lọc</a>
-            </div>
+            @if (!string.IsNullOrEmpty(keyword))
+            {
+                <a asp-action="LichSu" asp-route-loaiPhieu="@loaiPhieu" class="btn btn-light border"><i class="bi bi-x-lg"></i></a>
+            }
         </form>
     </div>
 </div>
 
-@if (showNhap)
+@if (loaiPhieu == "all" || loaiPhieu == "nhap")
 {
-    <div class="card card-panel mb-4 overflow-hidden">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold text-success">Phiếu nhập kho</h5>
-            <span class="badge bg-success">@nhaps.Count phiếu</span>
+    <div class="card-clean overflow-hidden mb-4">
+        <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+            <h6 class="fw-bold mb-0 text-success"><i class="bi bi-box-arrow-in-down me-2"></i>Danh sách Phiếu Nhập kho</h6>
+            <a asp-action="NhapKho" class="btn btn-sm btn-success btn-rounded">+ Nhập kho</a>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-modern mb-0">
                 <thead>
                     <tr>
-                        <th class="ps-3">Mã PN</th>
+                        <th>Mã phiếu</th>
                         <th>Ngày nhập</th>
                         <th>Thiết bị</th>
-                        <th class="text-end">Số lượng</th>
+                        <th class="text-center">Số lượng</th>
                         <th>Ghi chú</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (!nhaps.Any())
+                    @if (!phieuNhaps.Any())
                     {
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">Không có phiếu nhập nào.</td>
-                        </tr>
+                        <tr><td colspan="5" class="text-center text-muted py-4">Chưa có phiếu nhập nào.</td></tr>
                     }
                     else
                     {
-                        foreach (var pn in nhaps)
+                        foreach (var pn in phieuNhaps)
                         {
                             <tr>
-                                <td class="ps-3 fw-semibold text-muted">#PN@pn.MaPN</td>
+                                <td class="fw-bold text-muted">#PN@pn.MaPN.ToString("D3")</td>
                                 <td>@pn.NgayNhap.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td class="fw-semibold">@(pn.ThietBi?.TenTB ?? $"TB #{pn.MaTB}")</td>
-                                <td class="text-end fw-bold text-success">
-                                    +@pn.SoLuong @(pn.ThietBi?.DonViTinh ?? "")
+                                <td class="text-center">
+                                    <span class="badge rounded-pill badge-soft-success px-3 py-1">+@pn.SoLuong @(pn.ThietBi?.DonViTinh)</span>
                                 </td>
-                                <td class="text-muted">@(string.IsNullOrWhiteSpace(pn.GhiChu) ? "—" : pn.GhiChu)</td>
+                                <td class="text-muted">@(string.IsNullOrEmpty(pn.GhiChu) ? "—" : pn.GhiChu)</td>
                             </tr>
                         }
                     }
@@ -102,65 +125,47 @@
     </div>
 }
 
-@if (showXuat)
+@if (loaiPhieu == "all" || loaiPhieu == "xuat")
 {
-    <div class="card card-panel overflow-hidden">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold text-primary">Phiếu xuất kho</h5>
-            <span class="badge bg-primary">@xuats.Count phiếu</span>
+    <div class="card-clean overflow-hidden">
+        <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+            <h6 class="fw-bold mb-0" style="color: #f37021;"><i class="bi bi-box-arrow-up-right me-2"></i>Danh sách Phiếu Xuất kho KTV</h6>
+            <a asp-action="XuatKho" class="btn btn-sm btn-fpt btn-rounded">+ Xuất kho</a>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-modern mb-0">
                 <thead>
                     <tr>
-                        <th class="ps-3">Mã PX</th>
+                        <th>Mã phiếu</th>
                         <th>Ngày xuất</th>
-                        <th>Chi tiết thiết bị xuất</th>
-                        <th class="text-end">Tổng SL</th>
+                        <th>Thiết bị</th>
+                        <th class="text-center">Số lượng</th>
                         <th>Kỹ thuật viên nhận</th>
                         <th>Ghi chú</th>
-                        <th class="text-end pe-3">Phiếu in</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (!xuats.Any())
+                    @if (!phieuXuats.Any())
                     {
-                        <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">Không có phiếu xuất nào.</td>
-                        </tr>
+                        <tr><td colspan="6" class="text-center text-muted py-4">Chưa có phiếu xuất nào.</td></tr>
                     }
                     else
                     {
-                        foreach (var px in xuats)
+                        foreach (var px in phieuXuats)
                         {
-                            var lines = px.ChiTiets.Any()
-                                ? px.ChiTiets.Select(c => new { Ten = c.ThietBi?.TenTB ?? $"TB #{c.MaTB}", Dvt = c.ThietBi?.DonViTinh ?? "", SL = c.SoLuong, Serial = c.SerialList }).ToList()
-                                : new[] { new { Ten = px.ThietBi?.TenTB ?? $"TB #{px.MaTB}", Dvt = px.ThietBi?.DonViTinh ?? "", SL = px.SoLuong, Serial = (string?)null } }.ToList();
-                            var tongSL = lines.Sum(l => l.SL);
-
                             <tr>
-                                <td class="ps-3 fw-semibold text-muted">#PX@px.MaPX</td>
+                                <td class="fw-bold text-muted">#PX@px.MaPX.ToString("D3")</td>
                                 <td>@px.NgayXuat.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="fw-semibold">@(px.ThietBi?.TenTB ?? $"TB #{px.MaTB}")</td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill badge-soft-danger px-3 py-1">-@px.SoLuong @(px.ThietBi?.DonViTinh)</span>
+                                </td>
                                 <td>
-                                    @foreach (var line in lines)
-                                    {
-                                        <div class="small">
-                                            <span class="fw-semibold">@line.SL @line.Dvt</span> &times; @line.Ten
-                                            @if (!string.IsNullOrWhiteSpace(line.Serial))
-                                            {
-                                                <span class="text-muted">(<code>@line.Serial</code>)</span>
-                                            }
-                                        </div>
-                                    }
+                                    <span class="badge rounded-pill badge-soft-info px-3 py-1">
+                                        <i class="bi bi-person-badge me-1"></i>@px.NguoiNhanKTV
+                                    </span>
                                 </td>
-                                <td class="text-end fw-bold text-primary">-@tongSL</td>
-                                <td class="fw-semibold">@px.NguoiNhanKTV</td>
-                                <td class="text-muted small">@(string.IsNullOrWhiteSpace(px.GhiChu) ? "—" : px.GhiChu)</td>
-                                <td class="text-end pe-3">
-                                    <a asp-action="InPhieuXuat" asp-route-id="@px.MaPX" class="btn btn-outline-primary btn-sm">
-                                        In phiếu
-                                    </a>
-                                </td>
+                                <td class="text-muted">@(string.IsNullOrEmpty(px.GhiChu) ? "—" : px.GhiChu)</td>
                             </tr>
                         }
                     }

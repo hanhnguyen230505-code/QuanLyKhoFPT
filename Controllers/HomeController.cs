@@ -15,13 +15,19 @@ public class HomeController : Controller
 
     public IActionResult Index()
     {
-        return View();
+        var user = HttpContext.Session.GetString("User");
+        if (string.IsNullOrEmpty(user))
+        {
+            return RedirectToAction("Login", "Account");
+        }
+
+        var role = HttpContext.Session.GetString("Role");
+        return role == "KTV"
+            ? RedirectToAction("Index", "YeuCauXuat")
+            : RedirectToAction("Index", "Dashboard");
     }
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
+    public IActionResult Privacy() => RedirectToAction("Index");
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

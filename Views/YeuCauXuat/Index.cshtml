@@ -1,7 +1,7 @@
 @model IEnumerable<QuanLyKhoFPT.Models.YeuCauXuat>
 @inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    ViewData["Title"] = "Yêu cầu nhập / xuất thiết bị";
+    ViewData["Title"] = "Yêu cầu xuất thiết bị";
     var role = HttpContextAccessor.HttpContext?.Session.GetString("Role");
     bool isThuKho = role == "ThuKho";
     string trangThai = ViewBag.TrangThai as string ?? "all";
@@ -10,19 +10,19 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1">
-            @(isThuKho ? "Yêu cầu nhập / xuất thiết bị từ Kỹ thuật viên" : "Yêu cầu nhập / xuất thiết bị của tôi")
+            @(isThuKho ? "Yêu cầu xuất thiết bị từ Kỹ thuật viên" : "Yêu cầu xuất thiết bị của tôi")
         </h2>
         <p class="text-muted mb-0">
             @(isThuKho
-                ? "Duyệt yêu cầu Xuất (+TK) hoặc Nhập (-TK) từ KTV, cập nhật tồn kho, thông báo xuất Excel và bắt buộc in hóa đơn chi tiết"
-                : "Gửi yêu cầu Xuất hoặc Nhập thiết bị tới Thủ kho")
+                ? "Duyệt yêu cầu đơn lẻ hoặc Combo từ KTV, cộng tiền tài khoản kho, thông báo xuất Excel và in hóa đơn chi tiết"
+                : "Gửi yêu cầu nhận thiết bị đơn lẻ hoặc Combo đi lắp đặt tới Thủ kho")
         </p>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center">
         <span class="badge bg-light text-dark border py-2 px-3">
             Mã đơn tiếp theo: <strong class="text-primary">@ViewBag.NextMaHopDong</strong>
         </span>
-        <a asp-action="Create" class="btn btn-fpt">+ Gửi yêu cầu nhập / xuất</a>
+        <a asp-action="Create" class="btn btn-fpt">+ Gửi yêu cầu xuất mới</a>
         <a asp-controller="KhachHang" asp-action="Index" class="btn btn-outline-primary">Khách hàng lắp đặt</a>
         <a asp-controller="ThietBi" asp-action="Index" class="btn btn-outline-secondary">Kho thiết bị</a>
     </div>
@@ -120,12 +120,7 @@
                         decimal uocTinhTien = lines.Sum(l => l.Gia * l.SL);
 
                         <tr class="@(yc.TrangThai == "ChoDuyet" ? "table-warning bg-opacity-25" : "")">
-                            <td class="ps-3 fw-semibold text-muted">
-                                <div>#YC@yc.MaYC</div>
-                                <span class="badge @(isNhapYC ? "bg-success" : "bg-primary") mt-1">
-                                    @(isNhapYC ? "Nhập (-TK)" : "Xuất (+TK)")
-                                </span>
-                            </td>
+                            <td class="ps-3 fw-semibold text-muted">#YC@yc.MaYC</td>
                             <td class="small">
                                 <div>@yc.NgayYeuCau.ToString("dd/MM/yyyy")</div>
                                 <div class="text-muted">@yc.NgayYeuCau.ToString("HH:mm")</div>

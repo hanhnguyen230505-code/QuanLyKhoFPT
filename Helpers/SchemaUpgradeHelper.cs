@@ -46,7 +46,7 @@ namespace QuanLyKhoFPT.Helpers
             else
             {
                 EnsureSqliteColumn(db, "NguoiDungs", "SoDuTaiKhoan", "TEXT NOT NULL DEFAULT '0'");
-                EnsureSqliteColumn(db, "ThietBis", "DonGia", "TEXT NOT NULL DEFAULT '0'");
+                EnsureSqliteColumn(db, "ThietBis", "DonGia", "TEXT NOT NULL DEFAULT '0.0'");
                 EnsureSqliteColumn(db, "PhieuNhaps", "DonGia", "TEXT NOT NULL DEFAULT '0'");
                 EnsureSqliteColumn(db, "PhieuNhaps", "TongTien", "TEXT NOT NULL DEFAULT '0'");
                 EnsureSqliteColumn(db, "PhieuNhaps", "SoDuTruoc", "TEXT NOT NULL DEFAULT '0'");
@@ -89,9 +89,10 @@ namespace QuanLyKhoFPT.Helpers
             };
 
             bool changed = false;
-            foreach (var tb in db.ThietBis.Where(t => t.DonGia == 0).ToList())
+            // Đọc về C# trước để tránh lệch kiểu TEXT '0' vs '0.0' trên SQLite khi cột DonGia mới được ALTER TABLE thêm vào
+            foreach (var tb in db.ThietBis.ToList())
             {
-                if (!string.IsNullOrEmpty(tb.MaCode) && defaultPrices.TryGetValue(tb.MaCode, out var price))
+                if (tb.DonGia <= 0m && !string.IsNullOrEmpty(tb.MaCode) && defaultPrices.TryGetValue(tb.MaCode.Trim(), out var price))
                 {
                     tb.DonGia = price;
                     changed = true;

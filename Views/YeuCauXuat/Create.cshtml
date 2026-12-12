@@ -9,13 +9,12 @@
     string? comboSelected = ViewBag.ComboSelected as string;
     string nextCode = ViewBag.NextMaHopDong as string ?? "HĐ HN-2026-0001";
     string? lastApprovedCode = ViewBag.LastApprovedCode as string;
-    string loaiYC = string.IsNullOrWhiteSpace(Model.LoaiYeuCau) ? "Xuat" : Model.LoaiYeuCau;
 }
 
 <div class="row justify-content-center">
     <div class="col-lg-9">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="fw-bold mb-0">Gửi yêu cầu nhập / xuất thiết bị</h3>
+            <h3 class="fw-bold mb-0">Yêu cầu xuất thiết bị đi lắp đặt</h3>
             <div class="d-flex gap-2">
                 <a asp-controller="KhachHang" asp-action="Index" class="btn btn-outline-primary btn-sm">DS Khách hàng</a>
                 <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Danh sách yêu cầu</a>
@@ -25,29 +24,12 @@
         <div class="card card-panel">
             <div class="card-body p-4">
                 <div class="alert alert-info py-2 small mb-3">
-                    Hỗ trợ yêu cầu <strong>Xuất kho (+ tiền TK)</strong> hoặc <strong>Nhập kho (- tiền TK)</strong> nhiều thiết bị (Combo). Sau khi Thủ kho duyệt sẽ bắt buộc <strong>in hóa đơn chi tiết</strong> và thông báo <strong>xuất Excel</strong>.
+                    Hỗ trợ chọn <strong>nhiều thiết bị cùng lúc (Combo)</strong>. Hệ thống tự điền đơn giá 1 thiết bị và tự cộng theo số lượng; sau khi <strong>Thủ kho</strong> duyệt sẽ yêu cầu in hóa đơn chi tiết và thông báo xuất Excel.
                 </div>
 
                 <form asp-action="Create" method="post">
+                    <input type="hidden" name="LoaiYeuCau" value="Xuat" />
                     <div asp-validation-summary="All" class="text-danger small mb-3"></div>
-
-                    <div class="mb-3 p-3 bg-light border rounded">
-                        <label class="form-label fw-semibold d-block mb-2">Loại yêu cầu *</label>
-                        <div class="d-flex flex-wrap gap-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="LoaiYeuCau" id="loaiXuat" value="Xuat" checked="@(loaiYC != "Nhap")" />
-                                <label class="form-check-label fw-semibold text-primary" for="loaiXuat">
-                                    Yêu cầu Xuất thiết bị đi lắp (+ cộng tiền vào TK kho)
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="LoaiYeuCau" id="loaiNhap" value="Nhap" checked="@(loaiYC == "Nhap")" />
-                                <label class="form-check-label fw-semibold text-success" for="loaiNhap">
-                                    Yêu cầu Nhập thiết bị về kho (- trừ tiền từ TK kho)
-                                </label>
-                            </div>
-                        </div>
-                    </div>
 
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -240,7 +222,6 @@
             }
 
             const estimatedTotalEl = document.getElementById('estimatedInvoiceTotal');
-            const isNhapMode = () => document.getElementById('loaiNhap')?.checked === true;
             const fmtMoney = (v) => Math.round(v || 0).toLocaleString('vi-VN') + ' đ';
 
             function updateEstimatedSummary() {
@@ -255,13 +236,8 @@
                     }
                 });
                 if (estimatedTotalEl) {
-                    if (isNhapMode()) {
-                        estimatedTotalEl.className = 'fs-6 text-danger';
-                        estimatedTotalEl.textContent = '-' + fmtMoney(total) + ' (Trừ TK khi duyệt nhập)';
-                    } else {
-                        estimatedTotalEl.className = 'fs-6 text-success';
-                        estimatedTotalEl.textContent = '+' + fmtMoney(total) + ' (Cộng TK khi duyệt xuất)';
-                    }
+                    estimatedTotalEl.className = 'fs-6 text-success';
+                    estimatedTotalEl.textContent = '+' + fmtMoney(total) + ' (Cộng TK khi Thủ kho duyệt xuất)';
                 }
             }
 
@@ -288,13 +264,10 @@
                 const want = Math.max(0, parseInt(qty.value || '0', 10));
                 const unitPrice = info.donGia || 0;
                 const lineTotal = unitPrice * want;
-                const warn = !isNhapMode() && want > info.ton ? ' <span class="text-danger fw-semibold">(Thiếu hàng!)</span>' : '';
+                const warn = want > info.ton ? ' <span class="text-danger fw-semibold">(Thiếu hàng!)</span>' : '';
                 cell.innerHTML = `<span class="small"><strong>${info.ton} ${info.dvt}</strong>${warn}</span>`;
                 if (unitInput) unitInput.value = fmtMoney(unitPrice);
-                if (totalInput) {
-                    totalInput.value = fmtMoney(lineTotal);
-                    totalInput.className = 'form-control form-control-sm bg-light text-end fw-bold row-line-total ' + (isNhapMode() ? 'text-danger' : 'text-success');
-                }
+                if (totalInput) totalInput.value = fmtMoney(lineTotal);
                 updateEstimatedSummary();
             }
 
@@ -336,12 +309,6 @@
 
                 updateRowStock(tr);
             }
-
-            document.querySelectorAll('input[name="LoaiYeuCau"]').forEach(r => {
-                r.addEventListener('change', () => {
-                    comboBody.querySelectorAll('tr').forEach(tr => updateRowStock(tr));
-                });
-            });
 
             btnAdd.addEventListener('click', () => addRow(0, 1));
 

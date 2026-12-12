@@ -132,10 +132,11 @@
                                 <thead>
                                     <tr>
                                         <th class="ps-2">Thiết bị</th>
-                                        <th style="width: 115px;">Số lượng</th>
-                                        <th class="text-end" style="width: 150px;">Thành tiền dự kiến</th>
+                                        <th style="width: 90px;">Số lượng</th>
+                                        <th style="width: 130px;">Đơn giá 1 TB (đ)</th>
+                                        <th style="width: 145px;">Tổng theo SL (đ)</th>
                                         <th>Tồn kho hiện có</th>
-                                        <th style="width: 60px;"></th>
+                                        <th style="width: 50px;"></th>
                                     </tr>
                                 </thead>
                                 <tbody id="comboBody"></tbody>
@@ -273,19 +274,27 @@
             function updateRowStock(tr) {
                 const sel = tr.querySelector('select[name="maTBs"]');
                 const qty = tr.querySelector('input[name="soLuongs"]');
+                const unitInput = tr.querySelector('.row-unit-price');
+                const totalInput = tr.querySelector('.row-line-total');
                 const cell = tr.querySelector('.row-stock-info');
-                const priceCell = tr.querySelector('.row-price-info');
                 const info = deviceMap[sel.value];
                 if (!info) {
                     cell.innerHTML = '<span class="text-muted small">Chưa chọn</span>';
-                    if (priceCell) priceCell.textContent = '0 đ';
+                    if (unitInput) unitInput.value = '0 đ';
+                    if (totalInput) totalInput.value = '0 đ';
                     updateEstimatedSummary();
                     return;
                 }
                 const want = Math.max(0, parseInt(qty.value || '0', 10));
+                const unitPrice = info.donGia || 0;
+                const lineTotal = unitPrice * want;
                 const warn = !isNhapMode() && want > info.ton ? ' <span class="text-danger fw-semibold">(Thiếu hàng!)</span>' : '';
                 cell.innerHTML = `<span class="small"><strong>${info.ton} ${info.dvt}</strong>${warn}</span>`;
-                if (priceCell) priceCell.textContent = fmtMoney((info.donGia || 0) * want);
+                if (unitInput) unitInput.value = fmtMoney(unitPrice);
+                if (totalInput) {
+                    totalInput.value = fmtMoney(lineTotal);
+                    totalInput.className = 'form-control form-control-sm bg-light text-end fw-bold row-line-total ' + (isNhapMode() ? 'text-danger' : 'text-success');
+                }
                 updateEstimatedSummary();
             }
 
@@ -298,7 +307,12 @@
                     <td>
                         <input name="soLuongs" type="number" min="1" value="${qtyVal}" class="form-control form-control-sm" />
                     </td>
-                    <td class="text-end fw-semibold small row-price-info">0 đ</td>
+                    <td>
+                        <input type="text" readonly value="0 đ" class="form-control form-control-sm bg-light text-end fw-semibold row-unit-price" />
+                    </td>
+                    <td>
+                        <input type="text" readonly value="0 đ" class="form-control form-control-sm bg-light text-end fw-bold text-success row-line-total" />
+                    </td>
                     <td class="row-stock-info"></td>
                     <td class="text-end pe-2">
                         <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" title="Xóa dòng">&times;</button>
@@ -312,6 +326,7 @@
 
                 sel.addEventListener('change', () => updateRowStock(tr));
                 qty.addEventListener('input', () => updateRowStock(tr));
+                qty.addEventListener('change', () => updateRowStock(tr));
                 rm.addEventListener('click', () => {
                     if (comboBody.children.length > 1) {
                         tr.remove();

@@ -31,20 +31,31 @@
                 <form asp-action="NhapKho" method="post">
                     <div class="mb-3">
                         <label asp-for="MaTB" class="form-label fw-semibold">Thiết bị cần nhập</label>
-                        <select asp-for="MaTB" asp-items="ViewBag.MaTB" class="form-select" id="selectThietBi">
+                        <select asp-for="MaTB" class="form-select" id="selectThietBi">
                             <option value="0">-- Chọn thiết bị --</option>
+                            @foreach (var tb in thietBis)
+                            {
+                                var code = string.IsNullOrWhiteSpace(tb.MaCode) ? $"TB{tb.MaTB:D2}" : tb.MaCode;
+                                <option value="@tb.MaTB" selected="@(Model.MaTB == tb.MaTB)">
+                                    [@code] @tb.TenTB — @tb.DonGia.ToString("N0")đ / @tb.DonViTinh (tồn: @tb.SoLuongTon)
+                                </option>
+                            }
                         </select>
                         <div id="stockPreview" class="form-text mt-2"></div>
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-5">
+                        <div class="col-md-3">
                             <label asp-for="SoLuong" class="form-label fw-semibold">Số lượng nhập</label>
                             <input asp-for="SoLuong" type="number" min="1" class="form-control" id="inputSoLuong" />
                         </div>
-                        <div class="col-md-7">
-                            <label asp-for="DonGia" class="form-label fw-semibold">Đơn giá nhập (VNĐ)</label>
-                            <input asp-for="DonGia" type="number" min="0" step="1000" class="form-control" id="inputDonGia" />
+                        <div class="col-md-4">
+                            <label asp-for="DonGia" class="form-label fw-semibold">Đơn giá 1 TB (VNĐ)</label>
+                            <input asp-for="DonGia" type="number" min="0" step="1000" class="form-control fw-semibold" id="inputDonGia" />
+                        </div>
+                        <div class="col-md-5">
+                            <label for="inputTongTien" class="form-label fw-semibold text-danger">Tổng tiền nhập theo SL (VNĐ)</label>
+                            <input type="number" min="0" step="1000" class="form-control fw-bold text-danger" id="inputTongTien" value="0" />
                         </div>
                     </div>
 
@@ -76,17 +87,21 @@
             const selectEl = document.getElementById('selectThietBi');
             const qtyEl = document.getElementById('inputSoLuong');
             const priceEl = document.getElementById('inputDonGia');
+            const totalEl = document.getElementById('inputTongTien');
             const previewEl = document.getElementById('stockPreview');
             const moneyEl = document.getElementById('moneyPreview');
             const fmt = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
 
-            function updateMoney() {
+            function updateMoney(syncTotalInput) {
                 const qty = Math.max(0, parseInt(qtyEl.value || '0', 10));
                 const price = Math.max(0, parseFloat(priceEl.value || '0'));
                 const total = qty * price;
+                if (syncTotalInput && totalEl) {
+                    totalEl.value = Math.round(total);
+                }
                 const after = currentBalance - total;
                 moneyEl.innerHTML = `
-                    <div>Thành tiền nhập kho: <strong class="text-danger">-${fmt(total)}</strong> (trừ vào tài khoản Thủ kho)</div>
+                    <div>Thành tiền nhập kho: <strong>${qty} &times; ${fmt(price)}</strong> = <strong class="text-danger">-${fmt(total)}</strong> (trừ vào tài khoản Thủ kho)</div>
                     <div>Số dư tài khoản: <strong>${fmt(currentBalance)}</strong> &rarr; Sau nhập: <strong class="${after < 0 ? 'text-danger' : 'text-dark'}">${fmt(after)}</strong></div>
                 `;
             }
@@ -94,21 +109,30 @@
             function updatePreview(syncPrice) {
                 const info = stockData[selectEl.value];
                 if (!info) {
+                    if (syncPrice) priceEl.value = 0;
                     previewEl.innerHTML = '';
-                    updateMoney();
+                    updateMoney(true);
                     return;
                 }
                 if (syncPrice) {
-                    priceEl.value = info.gia;
+                    priceEl.value = Math.round(info.gia || 0);
                 }
                 const add = Math.max(0, parseInt(qtyEl.value || '0', 10));
-                previewEl.innerHTML = `Tồn hiện tại: <strong>${info.ton} ${info.dvt}</strong> &rarr; Sau nhập: <strong class="text-success">${info.ton + add} ${info.dvt}</strong>`;
-                updateMoney();
+                previewEl.innerHTML = `Đơn giá danh mục: <strong>${fmt(info.gia || 0)} / ${info.dvt}</strong> &nbsp;|&nbsp; Tồn hiện tại: <strong>${info.ton} ${info.dvt}</strong> &rarr; Sau nhập: <strong class="text-success">${info.ton + add} ${info.dvt}</strong>`;
+                updateMoney(true);
             }
 
             selectEl.addEventListener('change', () => updatePreview(true));
             qtyEl.addEventListener('input', () => updatePreview(false));
-            priceEl.addEventListener('input', updateMoney);
+            qtyEl.addEventListener('change', () => updatePreview(false));
+            priceEl.addEventListener('input', () => updateMoney(true));
+            priceEl.addEventListener('change', () => updateMoney(true));
+            totalEl.addEventListener('input', () => {
+                const qty = Math.max(1, parseInt(qtyEl.value || '1', 10));
+                const total = Math.max(0, parseFloat(totalEl.value || '0'));
+                priceEl.value = Math.round(total / qty);
+                updateMoney(false);
+            });
             updatePreview(!priceEl.value || priceEl.value === '0');
         })();
     </script>

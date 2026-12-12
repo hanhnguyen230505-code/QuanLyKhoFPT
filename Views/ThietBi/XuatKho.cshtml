@@ -44,10 +44,11 @@
                                 <thead>
                                     <tr>
                                         <th class="ps-2">Thiết bị</th>
-                                        <th style="width: 85px;">SL</th>
-                                        <th style="width: 130px;">Đơn giá (đ)</th>
+                                        <th style="width: 75px;">SL</th>
+                                        <th style="width: 125px;">Đơn giá 1 TB (đ)</th>
+                                        <th style="width: 135px;">Thành tiền (đ)</th>
                                         <th>Serial / MAC</th>
-                                        <th>Tồn &amp; Thành tiền</th>
+                                        <th>Tồn kho</th>
                                         <th style="width: 45px;"></th>
                                     </tr>
                                 </thead>
@@ -104,30 +105,35 @@
 
             function buildOptions(selectedId) {
                 return `<option value="0">-- Chọn thiết bị --</option>` + devices.map(d =>
-                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>[${d.code}] ${d.tenTB} (tồn: ${d.ton})</option>`
+                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>[${d.code}] ${d.tenTB} — ${fmt(d.gia)} (tồn: ${d.ton})</option>`
                 ).join('');
             }
 
-            function recalcAll() {
+            function recalcAll(skipTotalInputTr = null) {
                 let grandTotal = 0;
                 body.querySelectorAll('tr').forEach(tr => {
                     const sel = tr.querySelector('select[name="maTBs"]');
                     const qty = tr.querySelector('input[name="soLuongs"]');
                     const price = tr.querySelector('input[name="donGias"]');
+                    const lineTotalInput = tr.querySelector('.row-line-total');
                     const cell = tr.querySelector('.stock-cell');
                     const info = deviceMap[sel.value];
                     if (!info) {
+                        if (lineTotalInput && tr !== skipTotalInputTr) lineTotalInput.value = 0;
                         cell.innerHTML = '<span class="text-muted small">—</span>';
                         return;
                     }
                     const want = Math.max(0, parseInt(qty.value || '0', 10));
                     const dg = Math.max(0, parseFloat(price.value || '0'));
                     const lineTotal = want * dg;
+                    if (lineTotalInput && tr !== skipTotalInputTr) {
+                        lineTotalInput.value = Math.round(lineTotal);
+                    }
                     grandTotal += lineTotal;
                     const remain = info.ton - want;
                     const cls = remain < 0 ? 'text-danger' : 'text-primary';
                     const warn = remain < 0 ? ' (Quá tồn!)' : '';
-                    cell.innerHTML = `<div class="small ${cls} fw-semibold">${info.ton} &rarr; ${remain} ${info.dvt}${warn}</div><div class="small fw-bold text-success">+${fmt(lineTotal)}</div>`;
+                    cell.innerHTML = `<div class="small ${cls} fw-semibold">${info.ton} &rarr; ${remain} ${info.dvt}${warn}</div>`;
                 });
 
                 const after = currentBalance + grandTotal;
@@ -138,7 +144,8 @@
             }
 
             function addRow(selectedId = 0, qtyVal = 1) {
-                const initGia = deviceMap[String(selectedId)] ? deviceMap[String(selectedId)].gia : 0;
+                const initGia = deviceMap[String(selectedId)] ? Math.round(deviceMap[String(selectedId)].gia || 0) : 0;
+                const initTotal = initGia * qtyVal;
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="ps-2">
@@ -148,7 +155,10 @@
                         <input name="soLuongs" type="number" min="1" value="${qtyVal}" class="form-control form-control-sm" />
                     </td>
                     <td>
-                        <input name="donGias" type="number" min="0" step="1000" value="${initGia}" class="form-control form-control-sm" />
+                        <input name="donGias" type="number" min="0" step="1000" value="${initGia}" class="form-control form-control-sm fw-semibold" />
+                    </td>
+                    <td>
+                        <input type="number" min="0" step="1000" value="${initTotal}" class="form-control form-control-sm fw-bold text-success row-line-total" />
                     </td>
                     <td>
                         <input name="serials" type="text" class="form-control form-control-sm" placeholder="VD: SN-88210..." />
@@ -163,16 +173,25 @@
                 const sel = tr.querySelector('select[name="maTBs"]');
                 const qty = tr.querySelector('input[name="soLuongs"]');
                 const price = tr.querySelector('input[name="donGias"]');
+                const lineTotalInput = tr.querySelector('.row-line-total');
                 tr.querySelector('.btn-rm').addEventListener('click', () => {
                     if (body.children.length > 1) { tr.remove(); recalcAll(); }
                 });
                 sel.addEventListener('change', () => {
                     const info = deviceMap[sel.value];
-                    price.value = info ? info.gia : 0;
+                    price.value = info ? Math.round(info.gia || 0) : 0;
                     recalcAll();
                 });
-                qty.addEventListener('input', recalcAll);
-                price.addEventListener('input', recalcAll);
+                qty.addEventListener('input', () => recalcAll());
+                qty.addEventListener('change', () => recalcAll());
+                price.addEventListener('input', () => recalcAll());
+                price.addEventListener('change', () => recalcAll());
+                lineTotalInput.addEventListener('input', () => {
+                    const q = Math.max(1, parseInt(qty.value || '1', 10));
+                    const tot = Math.max(0, parseFloat(lineTotalInput.value || '0'));
+                    price.value = Math.round(tot / q);
+                    recalcAll(tr);
+                });
                 recalcAll();
             }
 

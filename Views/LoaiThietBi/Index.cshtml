@@ -1,106 +1,77 @@
 @model IEnumerable<QuanLyKhoFPT.Models.LoaiThietBi>
 @{
-    ViewData["Title"] = "Quản lý loại thiết bị";
-    var countDict = ViewBag.ThietBiCountByLoai as Dictionary<int, int> ?? new();
-    var tonDict = ViewBag.TonKhoByLoai as Dictionary<int, int> ?? new();
+    ViewData["Title"] = "Loại thiết bị";
+    var countByLoai = ViewBag.ThietBiCountByLoai as Dictionary<int, int> ?? new();
+    var tonByLoai = ViewBag.TonKhoByLoai as Dictionary<int, int> ?? new();
 }
 
-<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h5 class="fw-bold mb-1">Danh mục loại thiết bị</h5>
-        <div class="text-muted small">Phân nhóm các thiết bị trong kho FPT (Modem, Play Box, Camera, Vật tư...)</div>
+        <h2 class="fw-bold mb-1">Danh mục loại thiết bị</h2>
+        <p class="text-muted mb-0">Phân nhóm Modem, Đầu thu FPT Play Box, Camera và vật tư kho</p>
     </div>
-    <a asp-action="Create" class="btn btn-fpt btn-rounded px-3 d-inline-flex align-items-center gap-1">
-        <i class="bi bi-plus-lg"></i> Thêm loại thiết bị
-    </a>
-</div>
-
-<div class="row g-3">
-    @foreach (var item in Model)
-    {
-        var countTB = countDict.ContainsKey(item.MaLoai) ? countDict[item.MaLoai] : 0;
-        var tonTB = tonDict.ContainsKey(item.MaLoai) ? tonDict[item.MaLoai] : 0;
-
-        <div class="col-12 col-md-6 col-xl-4">
-            <div class="card-clean p-4 h-100 d-flex flex-column justify-content-between">
-                <div>
-                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="kpi-icon" style="background: #fff2e8; color: #f37021; width: 44px; height: 44px;">
-                                <i class="bi bi-tag-fill"></i>
-                            </div>
-                            <div>
-                                <div class="small text-muted fw-semibold">#L@item.MaLoai.ToString("D2")</div>
-                                <h6 class="fw-bold mb-0">@item.TenLoai</h6>
-                            </div>
-                        </div>
-                        <span class="badge rounded-pill badge-soft-info px-2 py-1">@countTB mặt hàng</span>
-                    </div>
-                    <p class="text-muted small mb-3">
-                        @(string.IsNullOrWhiteSpace(item.MoTa) ? "Chưa có mô tả cho danh mục này." : item.MoTa)
-                    </p>
-                </div>
-
-                <div class="pt-3 border-top d-flex align-items-center justify-content-between">
-                    <div class="small">
-                        Tổng tồn: <strong class="text-dark">@tonTB</strong>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <a asp-controller="ThietBi" asp-action="Index" asp-route-maLoai="@item.MaLoai"
-                           class="btn btn-sm btn-light border rounded-3" title="Xem thiết bị thuộc loại này">
-                            <i class="bi bi-eye"></i>
-                        </a>
-                        <a asp-action="Edit" asp-route-id="@item.MaLoai"
-                           class="btn btn-sm btn-light border rounded-3" title="Sửa">
-                            <i class="bi bi-pencil"></i>
-                        </a>
-                        <button type="button" class="btn btn-sm btn-light border text-danger rounded-3"
-                                title="Xóa" data-bs-toggle="modal" data-bs-target="#deleteLoaiModal"
-                                data-id="@item.MaLoai" data-name="@item.TenLoai">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
-</div>
-
-<!-- Delete Modal -->
-<div class="modal fade" id="deleteLoaiModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold text-danger">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Xóa loại thiết bị
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                Bạn có chắc chắn muốn xóa danh mục <strong id="deleteLoaiName"></strong>?
-                <div class="small text-muted mt-1">(Chỉ xóa được nếu không còn thiết bị nào thuộc loại này).</div>
-            </div>
-            <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-light border btn-rounded" data-bs-dismiss="modal">Hủy</button>
-                <form asp-action="Delete" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="id" id="deleteLoaiId" />
-                    <button type="submit" class="btn btn-danger btn-rounded">Xóa</button>
-                </form>
-            </div>
-        </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" class="btn btn-fpt">+ Thêm loại thiết bị</a>
+        <a asp-controller="ThietBi" asp-action="Index" class="btn btn-outline-secondary">&larr; Danh sách thiết bị</a>
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        const modal = document.getElementById('deleteLoaiModal');
-        if (modal) {
-            modal.addEventListener('show.bs.modal', function (event) {
-                const btn = event.relatedTarget;
-                document.getElementById('deleteLoaiId').value = btn.getAttribute('data-id');
-                document.getElementById('deleteLoaiName').textContent = btn.getAttribute('data-name');
-            });
-        }
-    </script>
-}
+<div class="card card-panel overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Mã loại</th>
+                    <th>Tên loại thiết bị</th>
+                    <th>Mô tả</th>
+                    <th class="text-end">Số đầu thiết bị</th>
+                    <th class="text-end">Tổng tồn kho</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            Chưa có loại thiết bị nào.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        var soTB = countByLoai.TryGetValue(item.MaLoai, out var c) ? c : 0;
+                        var tongTon = tonByLoai.TryGetValue(item.MaLoai, out var t) ? t : 0;
+
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">#@item.MaLoai</td>
+                            <td class="fw-semibold">@item.TenLoai</td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(item.MoTa) ? "—" : item.MoTa)</td>
+                            <td class="text-end">
+                                <a asp-controller="ThietBi" asp-action="Index" asp-route-maLoai="@item.MaLoai"
+                                   class="badge bg-light text-dark border text-decoration-none">
+                                    @soTB thiết bị
+                                </a>
+                            </td>
+                            <td class="text-end fw-bold">@tongTon</td>
+                            <td class="text-end pe-3">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a asp-action="Edit" asp-route-id="@item.MaLoai" class="btn btn-outline-secondary">Sửa</a>
+                                    <form asp-action="Delete" asp-route-id="@item.MaLoai" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bạn có chắc muốn xóa loại &quot;@item.TenLoai&quot;?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
+                                            Xóa
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

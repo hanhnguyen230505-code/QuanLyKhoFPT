@@ -1,7 +1,10 @@
 bin/
 obj/
+.vs/
+.git/
 *.db
 *.db-shm
 *.db-wal
-.vs/
-.vscode/
+*.user
+*.suo
+ChayKhoFPT.bat

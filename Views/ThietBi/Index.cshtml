@@ -1,148 +1,143 @@
 @model IEnumerable<QuanLyKhoFPT.Models.ThietBi>
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    ViewData["Title"] = "Kho thiết bị";
-    var loaiList = ViewBag.LoaiThietBis as List<QuanLyKhoFPT.Models.LoaiThietBi> ?? new();
-    int? selectedLoai = ViewBag.MaLoaiSelected as int?;
+    ViewData["Title"] = "Danh sách thiết bị";
+    var loais = ViewBag.LoaiThietBis as List<QuanLyKhoFPT.Models.LoaiThietBi> ?? new();
+    int? maLoaiSelected = ViewBag.MaLoaiSelected as int?;
     string? keyword = ViewBag.Keyword as string;
+    bool isThuKho = HttpContextAccessor.HttpContext?.Session.GetString("Role") == "ThuKho";
+    int choDuyetCount = ViewBag.ChoDuyetCount != null ? (int)ViewBag.ChoDuyetCount : 0;
 }
 
-<!-- KPI Summary Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Tổng tồn kho</div>
-                <div class="kpi-value">@ViewBag.TongTonKho</div>
-                <div class="text-muted small mt-1">Đơn vị thiết bị sẵn sàng</div>
-            </div>
-            <div class="kpi-icon" style="background: #fff2e8; color: #f37021;">
-                <i class="bi bi-boxes"></i>
-            </div>
-        </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Quản lý tồn kho thiết bị</h2>
+        <p class="text-muted mb-0">
+            @(isThuKho
+                ? "Theo dõi số lượng tồn kho, duyệt yêu cầu KTV, nhập hàng mới và xuất vật tư"
+                : "Tra cứu tồn kho và gửi yêu cầu xuất thiết bị đi lắp đặt cho Thủ kho")
+        </p>
     </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Mã thiết bị</div>
-                <div class="kpi-value">@ViewBag.TongThietBi</div>
-                <div class="text-muted small mt-1">Thuộc @ViewBag.TongLoai danh mục</div>
-            </div>
-            <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;">
-                <i class="bi bi-router"></i>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Phiếu Nhập / Xuất</div>
-                <div class="kpi-value">@ViewBag.TongPhieuNhap <span class="text-muted fw-normal fs-6">/ @ViewBag.TongPhieuXuat</span></div>
-                <div class="text-muted small mt-1">
-                    <a asp-action="LichSu" class="text-decoration-none fw-semibold">Xem lịch sử &rarr;</a>
-                </div>
-            </div>
-            <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;">
-                <i class="bi bi-arrow-left-right"></i>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Cảnh báo tồn thấp (&le; 10)</div>
-                <div class="kpi-value @((int)ViewBag.SapHet > 0 ? "text-danger" : "text-success")">@ViewBag.SapHet</div>
-                <div class="text-muted small mt-1">Thiết bị cần nhập thêm</div>
-            </div>
-            <div class="kpi-icon" style="background: #fee2e2; color: #dc2626;">
-                <i class="bi bi-exclamation-triangle"></i>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Filter & Action Toolbar -->
-<div class="card-clean p-3 p-md-4 mb-4">
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
-        <form asp-action="Index" method="get" class="d-flex flex-grow-1 gap-2" style="max-width: 520px;">
-            @if (selectedLoai.HasValue)
-            {
-                <input type="hidden" name="maLoai" value="@selectedLoai.Value" />
-            }
-            <div class="input-group">
-                <span class="input-group-text bg-light border-end-0" style="border-radius: 10px 0 0 10px;">
-                    <i class="bi bi-search text-muted"></i>
-                </span>
-                <input type="text" name="keyword" value="@keyword" class="form-control border-start-0"
-                       placeholder="Tìm theo tên thiết bị hoặc loại..." />
-                <button type="submit" class="btn btn-fpt px-3" style="border-radius: 0 10px 10px 0;">Tìm</button>
-            </div>
-            @if (!string.IsNullOrEmpty(keyword) || selectedLoai.HasValue)
-            {
-                <a asp-action="Index" class="btn btn-light border btn-rounded px-3 d-flex align-items-center" title="Xóa bộ lọc">
-                    <i class="bi bi-x-lg"></i>
-                </a>
-            }
-        </form>
-
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-action="Create" class="btn btn-fpt btn-rounded px-3 d-inline-flex align-items-center gap-1">
-                <i class="bi bi-plus-lg"></i> Thêm thiết bị
-            </a>
-            <a asp-action="NhapKho" class="btn btn-outline-success btn-rounded px-3 d-inline-flex align-items-center gap-1">
-                <i class="bi bi-box-arrow-in-down"></i> Nhập kho
-            </a>
-            <a asp-action="XuatKho" class="btn btn-outline-primary btn-rounded px-3 d-inline-flex align-items-center gap-1">
-                <i class="bi bi-box-arrow-up-right"></i> Xuất kho KTV
-            </a>
-        </div>
-    </div>
-
-    <!-- Category Pills -->
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <span class="small text-muted fw-semibold me-1">Danh mục:</span>
-        <a asp-action="Index" asp-route-keyword="@keyword"
-           class="filter-pill @(!selectedLoai.HasValue ? "active" : "")">
-            Tất cả
-        </a>
-        @foreach (var loai in loaiList)
+    <div class="d-flex flex-wrap gap-2">
+        @if (isThuKho)
         {
-            <a asp-action="Index" asp-route-maLoai="@loai.MaLoai" asp-route-keyword="@keyword"
-               class="filter-pill @(selectedLoai == loai.MaLoai ? "active" : "")">
-                @loai.TenLoai
+            <a asp-action="Create" class="btn btn-fpt">+ Thêm thiết bị</a>
+            <a asp-action="NhapKho" class="btn btn-success">+ Nhập kho</a>
+            <a asp-action="XuatKho" class="btn btn-primary">- Xuất kho</a>
+            <a asp-controller="YeuCauXuat" asp-action="Index" class="btn btn-outline-warning text-dark">
+                Yêu cầu KTV
+                @if (choDuyetCount > 0)
+                {
+                    <span class="badge bg-danger ms-1">@choDuyetCount</span>
+                }
             </a>
         }
+        else
+        {
+            <a asp-controller="YeuCauXuat" asp-action="Create" class="btn btn-fpt">+ Yêu cầu xuất thiết bị</a>
+            <a asp-controller="YeuCauXuat" asp-action="Index" class="btn btn-outline-primary">Yêu cầu của tôi</a>
+        }
+        <a asp-action="ExportTonKhoCsv" class="btn btn-outline-dark">Xuất Excel (CSV)</a>
+        <a asp-action="LichSu" class="btn btn-outline-secondary">Lịch sử</a>
     </div>
 </div>
 
-<!-- Device Table -->
-<div class="card-clean overflow-hidden">
+@if (isThuKho && choDuyetCount > 0)
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-4" role="alert">
+        <div>
+            <strong>Thông báo:</strong> Có <strong>@choDuyetCount</strong> yêu cầu xuất thiết bị từ kỹ thuật viên đang chờ duyệt xuất kho.
+        </div>
+        <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet" class="btn btn-sm btn-dark">
+            Xem &amp; Duyệt ngay &rarr;
+        </a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card card-kpi p-3 h-100">
+            <div class="text-muted small fw-semibold">Đầu thiết bị</div>
+            <div class="fs-3 fw-bold text-dark mt-1">@ViewBag.TongThietBi</div>
+            <div class="small text-muted">@ViewBag.TongLoai loại thiết bị</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-kpi p-3 h-100">
+            <div class="text-muted small fw-semibold">Tổng tồn kho</div>
+            <div class="fs-3 fw-bold text-primary mt-1">@ViewBag.TongTonKho</div>
+            <div class="small text-muted">Đơn vị đang lưu kho</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-kpi p-3 h-100">
+            <div class="text-muted small fw-semibold">Sắp hết hàng (&le; 10)</div>
+            <div class="fs-3 fw-bold @((int)ViewBag.SapHet > 0 ? "text-danger" : "text-success") mt-1">@ViewBag.SapHet</div>
+            <div class="small text-muted">Cần lưu ý nhập bổ sung</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="LichSu" class="text-decoration-none">
+            <div class="card card-kpi p-3 h-100">
+                <div class="text-muted small fw-semibold">Phiếu Nhập / Xuất</div>
+                <div class="fs-3 fw-bold text-dark mt-1">
+                    <span class="text-success">@ViewBag.TongPhieuNhap</span>
+                    <span class="text-muted fs-5">/</span>
+                    <span class="text-primary">@ViewBag.TongPhieuXuat</span>
+                </div>
+                <div class="small text-muted">Xem lịch sử giao dịch &rarr;</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="card card-panel mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="keyword" class="form-label small fw-semibold text-muted">Tìm kiếm</label>
+                <input type="text" id="keyword" name="keyword" value="@keyword" class="form-control"
+                       placeholder="Nhập tên thiết bị hoặc loại thiết bị..." />
+            </div>
+            <div class="col-md-4">
+                <label for="maLoai" class="form-label small fw-semibold text-muted">Loại thiết bị</label>
+                <select id="maLoai" name="maLoai" class="form-select">
+                    <option value="">-- Tất cả loại thiết bị --</option>
+                    @foreach (var loai in loais)
+                    {
+                        <option value="@loai.MaLoai" selected="@(maLoaiSelected == loai.MaLoai)">@loai.TenLoai</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark flex-grow-1">Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Đặt lại</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card card-panel overflow-hidden">
     <div class="table-responsive">
-        <table class="table table-modern mb-0">
+        <table class="table table-hover mb-0">
             <thead>
                 <tr>
-                    <th style="width: 85px;">Mã</th>
-                    <th>Tên thiết bị</th>
+                    <th class="ps-3">Mã TB</th>
+                    <th>Tên thiết bị &amp; Vai trò kỹ thuật</th>
                     <th>Loại thiết bị</th>
+                    <th>Giá lẻ / Cách tính tiền</th>
                     <th>ĐVT</th>
-                    <th class="text-center">Tồn kho</th>
+                    <th class="text-end">Tồn kho</th>
                     <th>Trạng thái</th>
-                    <th class="text-end" style="width: 245px;">Thao tác</th>
+                    <th class="text-end pe-3">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="7" class="text-center py-5">
-                            <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
-                            <div class="fw-semibold text-secondary">Không tìm thấy thiết bị nào</div>
-                            <div class="small text-muted mb-3">Thử đổi từ khóa tìm kiếm hoặc thêm thiết bị mới.</div>
-                            <a asp-action="Create" class="btn btn-fpt btn-sm px-3">
-                                <i class="bi bi-plus-lg me-1"></i> Thêm thiết bị mới
-                            </a>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            Không tìm thấy thiết bị nào phù hợp.
                         </td>
                     </tr>
                 }
@@ -150,53 +145,73 @@
                 {
                     foreach (var item in Model)
                     {
-                        var statusBadge = item.SoLuongTon == 0
-                            ? ("Hết hàng", "badge-soft-danger", "bi-x-circle-fill")
-                            : item.SoLuongTon <= 10
-                                ? ("Sắp hết", "badge-soft-warning", "bi-exclamation-circle-fill")
-                                : ("Sẵn sàng", "badge-soft-success", "bi-check-circle-fill");
+                        var code = string.IsNullOrWhiteSpace(item.MaCode) ? $"TB{item.MaTB:D2}" : item.MaCode;
+                        var badgeClass = item.SoLuongTon == 0
+                            ? "bg-danger"
+                            : (item.SoLuongTon <= 10 ? "bg-warning text-dark" : "bg-success");
+                        var statusText = item.SoLuongTon == 0
+                            ? "Hết hàng"
+                            : (item.SoLuongTon <= 10 ? "Sắp hết" : "Sẵn sàng");
 
                         <tr>
-                            <td class="fw-bold text-muted">#TB@item.MaTB.ToString("D2")</td>
+                            <td class="ps-3 fw-bold text-primary">@code</td>
                             <td>
-                                <div class="fw-bold text-dark">@item.TenTB</div>
+                                <div class="fw-semibold">@item.TenTB</div>
+                                @if (!string.IsNullOrWhiteSpace(item.VaiTroKyThuat))
+                                {
+                                    <div class="small text-muted">@item.VaiTroKyThuat</div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(item.MoTa))
+                                {
+                                    <div class="small text-muted">@item.MoTa</div>
+                                }
                             </td>
                             <td>
-                                <span class="badge rounded-pill badge-soft-orange px-3 py-2">
+                                <span class="badge bg-light text-dark border">
                                     @(item.LoaiThietBi?.TenLoai ?? "Chưa phân loại")
                                 </span>
                             </td>
-                            <td class="text-muted fw-medium">@item.DonViTinh</td>
-                            <td class="text-center">
-                                <span class="fs-6 fw-bold @(item.SoLuongTon <= 10 ? "text-danger" : "text-dark")">
-                                    @item.SoLuongTon
-                                </span>
+                            <td class="small" style="max-width: 240px;">
+                                @if (!string.IsNullOrWhiteSpace(item.CachTinhTien))
+                                {
+                                    <div class="fw-semibold text-dark">@item.CachTinhTien</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.GiaLe))
+                                {
+                                    <div class="text-muted">Giá lẻ: @item.GiaLe</div>
+                                }
                             </td>
+                            <td>@item.DonViTinh</td>
+                            <td class="text-end fw-bold fs-6">@item.SoLuongTon</td>
                             <td>
-                                <span class="badge rounded-pill @statusBadge.Item2 px-2 py-1 d-inline-flex align-items-center gap-1">
-                                    <i class="bi @statusBadge.Item3"></i> @statusBadge.Item1
-                                </span>
+                                <span class="badge @badgeClass">@statusText</span>
                             </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex gap-1">
-                                    <a asp-action="NhapKho" asp-route-maTB="@item.MaTB"
-                                       class="btn btn-sm btn-outline-success rounded-3" title="Nhập thêm thiết bị này">
-                                        <i class="bi bi-plus-lg"></i> Nhập
+                            <td class="text-end pe-3">
+                                @if (isThuKho)
+                                {
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="NhapKho" asp-route-maTB="@item.MaTB"
+                                           class="btn btn-outline-success" title="Nhập kho">Nhập</a>
+                                        <a asp-action="XuatKho" asp-route-maTB="@item.MaTB"
+                                           class="btn btn-outline-primary" title="Xuất kho">Xuất</a>
+                                        <a asp-action="Edit" asp-route-id="@item.MaTB"
+                                           class="btn btn-outline-secondary" title="Sửa">Sửa</a>
+                                        <form asp-action="Delete" asp-route-id="@item.MaTB" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xóa thiết bị &quot;@item.TenTB&quot; sẽ xóa cả lịch sử phiếu nhập/xuất liên quan. Bạn chắc chắn muốn xóa?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                    style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
+                                                Xóa
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <a asp-controller="YeuCauXuat" asp-action="Create" asp-route-maTB="@item.MaTB"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Yêu cầu xuất
                                     </a>
-                                    <a asp-action="XuatKho" asp-route-maTB="@item.MaTB"
-                                       class="btn btn-sm btn-outline-primary rounded-3" title="Xuất cho KTV">
-                                        <i class="bi bi-send"></i> Xuất
-                                    </a>
-                                    <a asp-action="Edit" asp-route-id="@item.MaTB"
-                                       class="btn btn-sm btn-light border rounded-3" title="Sửa">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <button type="button" class="btn btn-sm btn-light border text-danger rounded-3"
-                                            title="Xóa" data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                            data-id="@item.MaTB" data-name="@item.TenTB">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </div>
+                                }
                             </td>
                         </tr>
                     }
@@ -205,42 +220,3 @@
         </table>
     </div>
 </div>
-
-<!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold text-danger">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa thiết bị
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p class="mb-1">Bạn có chắc chắn muốn xóa thiết bị <strong id="deleteTargetName"></strong>?</p>
-                <p class="small text-muted mb-0">Lưu ý: Toàn bộ phiếu nhập/xuất gắn với thiết bị này cũng sẽ bị xóa.</p>
-            </div>
-            <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-light border btn-rounded" data-bs-dismiss="modal">Hủy</button>
-                <form id="deleteForm" asp-action="Delete" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="id" id="deleteTargetId" />
-                    <button type="submit" class="btn btn-danger btn-rounded">Xóa thiết bị</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-@section Scripts {
-    <script>
-        const deleteModal = document.getElementById('deleteModal');
-        if (deleteModal) {
-            deleteModal.addEventListener('show.bs.modal', function (event) {
-                const button = event.relatedTarget;
-                document.getElementById('deleteTargetId').value = button.getAttribute('data-id');
-                document.getElementById('deleteTargetName').textContent = button.getAttribute('data-name');
-            });
-        }
-    </script>
-}

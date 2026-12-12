@@ -1,0 +1,135 @@
+@model QuanLyKhoFPT.Models.PhieuNhap
+@{
+    ViewData["Title"] = $"Hóa đơn nhập kho #PN{Model.MaPN}";
+    var yeuCau = ViewBag.YeuCau as QuanLyKhoFPT.Models.YeuCauXuat;
+    var code = string.IsNullOrWhiteSpace(Model.ThietBi?.MaCode) ? $"TB{Model.MaTB:D2}" : Model.ThietBi!.MaCode!;
+    var donGia = Model.DonGia > 0 ? Model.DonGia : (Model.ThietBi?.DonGia ?? 0m);
+    var tongTien = Model.TongTien > 0 ? Model.TongTien : (Model.SoLuong * donGia);
+}
+
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-3 no-print">
+    <div>
+        <strong>Yêu cầu in hóa đơn:</strong> Giao dịch nhập kho <strong>#PN@Model.MaPN</strong> đã trừ <strong class="text-danger">-@tongTien.ToString("N0")đ</strong> khỏi tài khoản Thủ kho và ghi thông báo xuất Excel. Vui lòng in hoặc xuất Excel hóa đơn bên dưới.
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <div>
+        <h3 class="fw-bold mb-0">Hóa đơn nhập kho chi tiết #PN@Model.MaPN</h3>
+        <div class="text-muted small">Chứng từ nhập thiết bị và biến động tài khoản quỹ kho</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" onclick="window.print()" class="btn btn-fpt px-4">
+            In hóa đơn ngay
+        </button>
+        <a asp-action="ExportPhieuNhapCsv" asp-route-id="@Model.MaPN" class="btn btn-success">
+            Xuất Excel hóa đơn (CSV)
+        </a>
+        <a asp-action="NhapKho" class="btn btn-outline-primary">+ Nhập tiếp</a>
+        <a asp-action="LichSu" class="btn btn-outline-secondary">Lịch sử</a>
+    </div>
+</div>
+
+<div class="card card-panel print-sheet">
+    <div class="fpt-tricolor-bar"></div>
+    <div class="card-body p-4 p-md-5">
+        <div class="row border-bottom pb-3 mb-4 align-items-center">
+            <div class="col-sm-7">
+                <img src="~/images/fpt-telecom-logo.png" alt="FPT Telecom" class="mb-2" style="max-height: 40px; width: auto;" />
+                <div class="fw-bold text-uppercase small text-secondary">Kho Thiết Bị &amp; Vật Tư Kỹ Thuật</div>
+                <div class="small text-muted">Hóa đơn nhập thiết bị vào kho</div>
+            </div>
+            <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
+                <div class="fw-bold fs-5">Số hóa đơn: #PN@Model.MaPN</div>
+                <div class="small text-muted">Ngày nhập: @Model.NgayNhap.ToString("dd/MM/yyyy HH:mm")</div>
+                @if (Model.MaYC.HasValue)
+                {
+                    <div class="small text-muted">Theo yêu cầu: #YC@Model.MaYC.Value</div>
+                }
+            </div>
+        </div>
+
+        <h4 class="text-center fw-bold text-uppercase mb-4" style="letter-spacing: 0.04em;">
+            HÓA ĐƠN NHẬP KHO THIẾT BỊ
+        </h4>
+
+        <div class="row g-3 mb-4 small">
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded border h-100">
+                    <div class="text-muted mb-1">Thông tin nhập kho</div>
+                    <div><strong>Người thực hiện:</strong> @(string.IsNullOrWhiteSpace(Model.NguoiNhap) ? "Thủ kho FPT" : Model.NguoiNhap)</div>
+                    <div><strong>Thời gian nhập:</strong> @Model.NgayNhap.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                    <div><strong>Diễn giải:</strong> @(string.IsNullOrWhiteSpace(Model.GhiChu) ? "Nhập hàng bổ sung kho" : Model.GhiChu)</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded border h-100">
+                    <div class="text-muted mb-1">Hạch toán tài khoản quỹ kho</div>
+                    <div><strong>Số dư trước giao dịch:</strong> @Model.SoDuTruoc.ToString("N0")đ</div>
+                    <div><strong>Trừ tiền nhập hàng:</strong> <span class="text-danger fw-bold">-@tongTien.ToString("N0")đ</span></div>
+                    <div><strong>Số dư tài khoản sau nhập:</strong> <span class="fw-bold text-primary">@Model.SoDuSau.ToString("N0")đ</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered align-middle mb-0">
+                <thead>
+                    <tr class="table-light">
+                        <th class="text-center" style="width: 50px;">STT</th>
+                        <th style="width: 82px;">Mã TB</th>
+                        <th>Tên thiết bị</th>
+                        <th>Loại thiết bị</th>
+                        <th class="text-center" style="width: 72px;">ĐVT</th>
+                        <th class="text-end" style="width: 80px;">SL</th>
+                        <th class="text-end" style="width: 120px;">Đơn giá</th>
+                        <th class="text-end" style="width: 135px;">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-center">1</td>
+                        <td class="fw-semibold">@code</td>
+                        <td class="fw-bold">@(Model.ThietBi?.TenTB ?? $"Thiết bị #{Model.MaTB}")</td>
+                        <td>@(Model.ThietBi?.LoaiThietBi?.TenLoai ?? "—")</td>
+                        <td class="text-center">@(Model.ThietBi?.DonViTinh ?? "Cái")</td>
+                        <td class="text-end fw-bold">@Model.SoLuong</td>
+                        <td class="text-end">@donGia.ToString("N0")đ</td>
+                        <td class="text-end fw-bold text-danger">-@tongTien.ToString("N0")đ</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        <th colspan="7" class="text-end">Tổng tiền trừ vào tài khoản Thủ kho:</th>
+                        <th class="text-end fs-5 text-danger">-@tongTien.ToString("N0")đ</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        @if (yeuCau != null)
+        {
+            <div class="mb-4 small">
+                <strong>Yêu cầu liên quan (#YC@yeuCau.MaYC):</strong> @yeuCau.KhachHangHopDong
+            </div>
+        }
+
+        <div class="row text-center mt-5 pt-3">
+            <div class="col-4">
+                <div class="fw-bold">Người lập hóa đơn</div>
+                <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+                <div class="mt-5 pt-3 small fw-semibold">@(string.IsNullOrWhiteSpace(Model.NguoiNhap) ? "Thủ kho FPT" : Model.NguoiNhap)</div>
+            </div>
+            <div class="col-4">
+                <div class="fw-bold">Thủ kho nhận hàng</div>
+                <div class="small text-muted">(Ký, xác nhận nhập kho)</div>
+                <div class="mt-5 pt-3 small fw-semibold">Thủ kho FPT</div>
+            </div>
+            <div class="col-4">
+                <div class="fw-bold">Kế toán / Đối soát</div>
+                <div class="small text-muted">(Ký, xác nhận chi quỹ)</div>
+                <div class="mt-5 pt-3 small fw-semibold">&nbsp;</div>
+            </div>
+        </div>
+    </div>
+</div>

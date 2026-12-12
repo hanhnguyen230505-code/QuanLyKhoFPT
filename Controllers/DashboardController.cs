@@ -30,6 +30,10 @@ namespace QuanLyKhoFPT.Controllers
             ViewBag.TongPhieuXuat = phieuXuats.Count;
             ViewBag.TongKhachHang = _db.KhachHangs.Count();
             ViewBag.TongKTV = _db.NguoiDungs.Count(u => u.VaiTro == "KTV" && u.HoatDong);
+            ViewBag.SoDuTaiKhoan = Helpers.TaiKhoanKhoHelper.GetSoDuThuKho(_db);
+            ViewBag.ChuaXuatExcelCount = _db.ThongBaoKhos.Count(t => !t.DaXuatExcel);
+            ViewBag.TongChiNhap = phieuNhaps.Sum(p => p.TongTien > 0 ? p.TongTien : p.SoLuong * (thietBis.FirstOrDefault(t => t.MaTB == p.MaTB)?.DonGia ?? 0));
+            ViewBag.TongThuXuat = phieuXuats.Sum(p => p.TongTien > 0 ? p.TongTien : p.ChiTiets.Sum(c => c.ThanhTien));
 
             // Biểu đồ Nhập / Xuất 7 ngày gần nhất
             var days = Enumerable.Range(-6, 7).Select(offset => DateTime.Today.AddDays(offset)).ToList();

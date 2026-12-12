@@ -53,11 +53,16 @@
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-5">
+                        <div class="col-md-4">
+                            <label asp-for="DonGia" class="form-label fw-semibold">Đơn giá hạch toán (VNĐ)</label>
+                            <input asp-for="DonGia" type="number" min="0" step="1000" class="form-control" placeholder="VD: 550000" />
+                            <span asp-validation-for="DonGia" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
                             <label asp-for="GiaLe" class="form-label fw-semibold"></label>
                             <input asp-for="GiaLe" class="form-control" placeholder="VD: Không bán lẻ / 500.000đ/máy" />
                         </div>
-                        <div class="col-md-7">
+                        <div class="col-md-4">
                             <label asp-for="CachTinhTien" class="form-label fw-semibold"></label>
                             <input asp-for="CachTinhTien" class="form-control" placeholder="VD: Gồm trong gói từ 195.000đ/tháng" />
                         </div>

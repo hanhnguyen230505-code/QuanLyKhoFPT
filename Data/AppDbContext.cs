@@ -16,5 +16,6 @@ namespace QuanLyKhoFPT.Data
         public DbSet<YeuCauXuat> YeuCauXuats { get; set; }
         public DbSet<YeuCauXuatChiTiet> YeuCauXuatChiTiets { get; set; }
         public DbSet<KhachHang> KhachHangs { get; set; }
+        public DbSet<ThongBaoKho> ThongBaoKhos { get; set; }
     }
 }

@@ -14,12 +14,26 @@
             .Include(y => y.ChiTiets).ThenInclude(c => c.ThietBi)
             .Where(y => y.TrangThai == "ChoDuyet")
             .OrderByDescending(y => y.NgayYeuCau)
-            .Take(8)
+            .Take(6)
             .ToList()
         : new List<QuanLyKhoFPT.Models.YeuCauXuat>();
     var pendingCount = isThuKho
         ? Db.YeuCauXuats.Count(y => y.TrangThai == "ChoDuyet")
         : 0;
+    var excelAlerts = isThuKho
+        ? Db.ThongBaoKhos
+            .Where(t => !t.DaXuatExcel)
+            .OrderByDescending(t => t.NgayTao)
+            .Take(6)
+            .ToList()
+        : new List<QuanLyKhoFPT.Models.ThongBaoKho>();
+    var excelCount = isThuKho
+        ? Db.ThongBaoKhos.Count(t => !t.DaXuatExcel)
+        : 0;
+    var totalBellCount = pendingCount + excelCount;
+    var soDuTaiKhoan = isThuKho
+        ? Db.NguoiDungs.Where(u => u.VaiTro == "ThuKho").Select(u => u.SoDuTaiKhoan).FirstOrDefault()
+        : 0m;
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -75,7 +89,7 @@
                             <li class="nav-item">
                                 <a class="nav-link @(controller == "YeuCauXuat" ? "active" : "")"
                                    asp-controller="YeuCauXuat" asp-action="Index">
-                                    Yêu cầu xuất
+                                    Yêu cầu
                                     @if (isThuKho && pendingCount > 0)
                                     {
                                         <span class="badge bg-danger rounded-pill ms-1" id="navPendingBadge">@pendingCount</span>
@@ -133,35 +147,58 @@
                         <div class="d-flex align-items-center gap-2 text-white">
                             @if (isThuKho)
                             {
+                                <a asp-controller="ThietBi" asp-action="LichSu"
+                                   class="badge bg-success bg-opacity-75 text-white text-decoration-none py-2 px-2"
+                                   title="Số dư tài khoản quỹ kho (Nhập trừ tiền, Xuất cộng tiền)">
+                                    TK: <span id="navSoDuBadge">@soDuTaiKhoan.ToString("N0")đ</span>
+                                </a>
+
                                 <div class="dropdown">
                                     <button class="btn btn-outline-light btn-sm position-relative" type="button"
                                             id="notifBellBtn" data-bs-toggle="dropdown" aria-expanded="false"
-                                            title="Thông báo yêu cầu xuất thiết bị từ KTV">
+                                            title="Thông báo yêu cầu &amp; xuất Excel biến động">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                                             <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901" />
                                         </svg>
-                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger @(pendingCount > 0 ? "" : "d-none")"
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger @(totalBellCount > 0 ? "" : "d-none")"
                                               id="bellPendingBadge">
-                                            @pendingCount
+                                            @totalBellCount
                                         </span>
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end shadow p-0" aria-labelledby="notifBellBtn"
-                                         style="width: 350px; max-width: 90vw;">
+                                         style="width: 370px; max-width: 92vw;">
                                         <div class="p-2 px-3 border-bottom bg-light d-flex justify-content-between align-items-center">
-                                            <span class="fw-bold small text-dark">Thông báo yêu cầu KTV</span>
-                                            <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet"
-                                               class="small text-decoration-none">Xem tất cả</a>
+                                            <span class="fw-bold small text-dark">Thông báo Thủ kho</span>
+                                            <a asp-controller="ThietBi" asp-action="ExportThongBaoExcel"
+                                               class="btn btn-success btn-sm py-0 px-2" style="font-size: 0.75rem;">
+                                                Xuất Excel biến động
+                                            </a>
                                         </div>
-                                        <div id="notifDropdownList" style="max-height: 300px; overflow-y: auto;">
-                                            @if (!pendingRequests.Any())
+                                        <div id="notifDropdownList" style="max-height: 360px; overflow-y: auto;">
+                                            @if (excelAlerts.Any())
                                             {
-                                                <div class="p-3 text-center text-muted small">
-                                                    Không có yêu cầu mới cần duyệt.
+                                                <div class="px-3 py-1 bg-warning bg-opacity-25 text-dark fw-semibold border-bottom" style="font-size: 0.75rem;">
+                                                    Biến động tài khoản mới cần xuất Excel (@excelCount)
                                                 </div>
+                                                @foreach (var al in excelAlerts)
+                                                {
+                                                    var invAction = al.LoaiGiaoDich == "NhapKho" ? "InPhieuNhap" : "InPhieuXuat";
+                                                    <a asp-controller="ThietBi" asp-action="@invAction" asp-route-id="@al.MaPhieu"
+                                                       class="dropdown-item py-2 px-3 border-bottom text-wrap">
+                                                        <div class="d-flex justify-content-between small">
+                                                            <strong class="@(al.SoTienBienDong < 0 ? "text-danger" : "text-success")">@al.TieuDe</strong>
+                                                            <span class="text-muted">@al.NgayTao.ToString("HH:mm")</span>
+                                                        </div>
+                                                        <div class="small text-muted text-truncate">@al.NoiDung</div>
+                                                    </a>
+                                                }
                                             }
-                                            else
+                                            @if (pendingRequests.Any())
                                             {
-                                                foreach (var req in pendingRequests)
+                                                <div class="px-3 py-1 bg-light text-dark fw-semibold border-bottom" style="font-size: 0.75rem;">
+                                                    Yêu cầu Nhập / Xuất chờ duyệt (@pendingCount)
+                                                </div>
+                                                @foreach (var req in pendingRequests)
                                                 {
                                                     var summary = req.ChiTiets.Any()
                                                         ? string.Join(" + ", req.ChiTiets.Select(c => $"{c.SoLuong} {c.ThietBi?.DonViTinh ?? ""} {c.ThietBi?.TenTB ?? ""}".Trim()))
@@ -170,13 +207,19 @@
                                                     <a asp-controller="YeuCauXuat" asp-action="Index" asp-route-trangThai="ChoDuyet"
                                                        class="dropdown-item py-2 px-3 border-bottom text-wrap">
                                                         <div class="d-flex justify-content-between small">
-                                                            <strong class="text-dark">@req.TenKTV</strong>
+                                                            <strong class="text-dark">[@(req.LoaiYeuCau == "Nhap" ? "Nhập" : "Xuất")] @req.TenKTV</strong>
                                                             <span class="text-muted">@req.NgayYeuCau.ToString("HH:mm dd/MM")</span>
                                                         </div>
                                                         <div class="small text-primary fw-semibold">@summary</div>
                                                         <div class="small text-muted text-truncate">@req.KhachHangHopDong</div>
                                                     </a>
                                                 }
+                                            }
+                                            @if (!excelAlerts.Any() && !pendingRequests.Any())
+                                            {
+                                                <div class="p-3 text-center text-muted small">
+                                                    Không có thông báo mới.
+                                                </div>
                                             }
                                         </div>
                                     </div>
@@ -238,7 +281,7 @@
         <footer class="footer-fpt text-muted small no-print">
             <div class="container d-flex justify-content-between">
                 <span>&copy; 2026 - Hệ thống Quản Lý Kho Thiết Bị FPT Telecom</span>
-                <span>ASP.NET Core 8 &bull; SQLite</span>
+                <span>ASP.NET Core 8 &bull; SQLite / PostgreSQL</span>
             </div>
         </footer>
     }
@@ -257,29 +300,48 @@
                         const data = await res.json();
                         const bellBadge = document.getElementById('bellPendingBadge');
                         const navBadge = document.getElementById('navPendingBadge');
+                        const soDuEl = document.getElementById('navSoDuBadge');
                         const listEl = document.getElementById('notifDropdownList');
 
-                        [bellBadge, navBadge].forEach(el => {
-                            if (!el) return;
-                            el.textContent = data.count;
-                            el.classList.toggle('d-none', data.count <= 0);
-                        });
+                        if (bellBadge) {
+                            bellBadge.textContent = data.count;
+                            bellBadge.classList.toggle('d-none', data.count <= 0);
+                        }
+                        if (navBadge) {
+                            navBadge.textContent = data.pendingCount;
+                            navBadge.classList.toggle('d-none', data.pendingCount <= 0);
+                        }
+                        if (soDuEl && typeof data.soDu === 'number') {
+                            soDuEl.textContent = data.soDu.toLocaleString('vi-VN') + 'đ';
+                        }
 
                         if (listEl) {
-                            if (!data.items || data.items.length === 0) {
-                                listEl.innerHTML = '<div class="p-3 text-center text-muted small">Không có yêu cầu mới cần duyệt.</div>';
-                            } else {
-                                listEl.innerHTML = data.items.slice(0, 8).map(item => `
+                            let html = '';
+                            if (data.excelItems && data.excelItems.length > 0) {
+                                html += `<div class="px-3 py-1 bg-warning bg-opacity-25 text-dark fw-semibold border-bottom" style="font-size: 0.75rem;">Biến động tài khoản mới cần xuất Excel (${data.excelCount})</div>`;
+                                html += data.excelItems.map(al => {
+                                    const url = al.loai === 'NhapKho' ? `/ThietBi/InPhieuNhap/${al.maPhieu}` : `/ThietBi/InPhieuXuat/${al.maPhieu}`;
+                                    const cls = al.tieuDe.includes('(-') ? 'text-danger' : 'text-success';
+                                    return `<a href="${url}" class="dropdown-item py-2 px-3 border-bottom text-wrap">
+                                        <div class="d-flex justify-content-between small"><strong class="${cls}">${al.tieuDe}</strong><span class="text-muted">${al.thoiGian}</span></div>
+                                        <div class="small text-muted text-truncate">${al.noiDung}</div>
+                                    </a>`;
+                                }).join('');
+                            }
+                            if (data.items && data.items.length > 0) {
+                                html += `<div class="px-3 py-1 bg-light text-dark fw-semibold border-bottom" style="font-size: 0.75rem;">Yêu cầu Nhập / Xuất chờ duyệt (${data.pendingCount})</div>`;
+                                html += data.items.slice(0, 6).map(item => `
                                     <a href="/YeuCauXuat?trangThai=ChoDuyet" class="dropdown-item py-2 px-3 border-bottom text-wrap">
-                                        <div class="d-flex justify-content-between small">
-                                            <strong class="text-dark">${item.tenKTV}</strong>
-                                            <span class="text-muted">${item.thoiGian}</span>
-                                        </div>
+                                        <div class="d-flex justify-content-between small"><strong class="text-dark">[${item.loai}] ${item.tenKTV}</strong><span class="text-muted">${item.thoiGian}</span></div>
                                         <div class="small text-primary fw-semibold">${item.summary}</div>
                                         <div class="small text-muted text-truncate">${item.khachHang}</div>
                                     </a>
                                 `).join('');
                             }
+                            if (!html) {
+                                html = '<div class="p-3 text-center text-muted small">Không có thông báo mới.</div>';
+                            }
+                            listEl.innerHTML = html;
                         }
                     } catch (_) { }
                 }

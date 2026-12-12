@@ -46,6 +46,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
+    SchemaUpgradeHelper.EnsureSchemaAndDefaults(db, !string.IsNullOrEmpty(pgConn));
 
     if (!db.NguoiDungs.Any())
     {
@@ -54,7 +55,8 @@ using (var scope = app.Services.CreateScope())
             TenDangNhap = "admin",
             HoTen = "Thủ kho FPT",
             VaiTro = "ThuKho",
-            HoatDong = true
+            HoatDong = true,
+            SoDuTaiKhoan = 100_000_000m
         };
         admin.MatKhau = PasswordHelper.Hash(admin, "123456");
 
@@ -112,6 +114,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "Modem Wi-Fi 6 băng tần kép",
             DonViTinh = "Cái",
             SoLuongTon = 50,
+            DonGia = 550000m,
             MaLoai = loaiWifi6.MaLoai,
             VaiTroKyThuat = "Nhận tín hiệu quang và phát Wi-Fi trung tâm",
             GiaLe = "Không bán lẻ phổ thông",
@@ -124,6 +127,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "Access Point / Wi-Fi 6 Mesh",
             DonViTinh = "Cái",
             SoLuongTon = 35,
+            DonGia = 450000m,
             MaLoai = loaiMesh.MaLoai,
             VaiTroKyThuat = "Mở rộng vùng phủ cho phòng kín, tầng lầu",
             GiaLe = "Không cố định một giá lẻ",
@@ -136,6 +140,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "Internet Hub BE6500C",
             DonViTinh = "Cái",
             SoLuongTon = 15,
+            DonGia = 1800000m,
             MaLoai = loaiWifi7.MaLoai,
             VaiTroKyThuat = "Modem quang Wi-Fi 7 cho tuyến băng thông cao",
             GiaLe = "Không bán lẻ",
@@ -148,6 +153,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "Mesh BE6500C",
             DonViTinh = "Cái",
             SoLuongTon = 20,
+            DonGia = 1500000m,
             MaLoai = loaiWifi7.MaLoai,
             VaiTroKyThuat = "Node phụ Wi-Fi 7 ghép cùng TB03",
             GiaLe = "Không bán lẻ",
@@ -160,6 +166,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "Internet Hub BE12000Z",
             DonViTinh = "Cái",
             SoLuongTon = 10,
+            DonGia = 2800000m,
             MaLoai = loaiWifi7.MaLoai,
             VaiTroKyThuat = "Modem quang Wi-Fi 7 tải cao, 3 băng tần",
             GiaLe = "Không bán lẻ",
@@ -172,6 +179,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "Mesh BE15000Z",
             DonViTinh = "Cái",
             SoLuongTon = 8,
+            DonGia = 2500000m,
             MaLoai = loaiWifi7.MaLoai,
             VaiTroKyThuat = "Node phụ Wi-Fi 7 mở rộng cho TB05",
             GiaLe = "Không bán lẻ",
@@ -184,6 +192,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "FPT Play Box T650",
             DonViTinh = "Bộ",
             SoLuongTon = 30,
+            DonGia = 690000m,
             MaLoai = loaiPlayBox.MaLoai,
             VaiTroKyThuat = "Chuyển TV thường thành TV chạy FPT Play",
             GiaLe = "Phụ thuộc chương trình bán/thuê",
@@ -196,6 +205,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "FPT Camera Play 4",
             DonViTinh = "Cái",
             SoLuongTon = 25,
+            DonGia = 500000m,
             MaLoai = loaiCamera.MaLoai,
             VaiTroKyThuat = "Giám sát trong nhà, xoay linh hoạt",
             GiaLe = "500.000đ/máy",
@@ -208,6 +218,7 @@ using (var scope = app.Services.CreateScope())
             TenTB = "FPT Camera IQ 4S",
             DonViTinh = "Cái",
             SoLuongTon = 22,
+            DonGia = 500000m,
             MaLoai = loaiCamera.MaLoai,
             VaiTroKyThuat = "Giám sát ngoài trời, đèn rọi và còi hú",
             GiaLe = "500.000đ/máy",
@@ -219,39 +230,45 @@ using (var scope = app.Services.CreateScope())
 
         // Dữ liệu mẫu lịch sử nhập/xuất (rải đều 5 ngày để biểu đồ Dashboard trực quan)
         db.PhieuNhaps.AddRange(
-            new PhieuNhap { MaTB = tb01.MaTB, SoLuong = 55, NgayNhap = DateTime.Now.AddDays(-4), GhiChu = "Nhập lô đầu kỳ TB01 - Modem Wi-Fi 6" },
-            new PhieuNhap { MaTB = tb02.MaTB, SoLuong = 35, NgayNhap = DateTime.Now.AddDays(-3), GhiChu = "Nhập lô TB02 - Wi-Fi 6 Mesh (F1/F2)" },
-            new PhieuNhap { MaTB = tb03.MaTB, SoLuong = 15, NgayNhap = DateTime.Now.AddDays(-2), GhiChu = "Nhập thiết bị Wi-Fi 7 SpeedX (TB03)" },
-            new PhieuNhap { MaTB = tb07.MaTB, SoLuong = 35, NgayNhap = DateTime.Now.AddDays(-2), GhiChu = "Nhập đầu thu TB07 - FPT Play Box T650" },
-            new PhieuNhap { MaTB = tb08.MaTB, SoLuong = 25, NgayNhap = DateTime.Now.AddDays(-1), GhiChu = "Nhập TB08 - FPT Camera Play 4 trong nhà" },
-            new PhieuNhap { MaTB = tb09.MaTB, SoLuong = 22, NgayNhap = DateTime.Now.AddHours(-12), GhiChu = "Nhập TB09 - FPT Camera IQ 4S ngoài trời" }
+            new PhieuNhap { MaTB = tb01.MaTB, SoLuong = 55, DonGia = tb01.DonGia, TongTien = 55 * tb01.DonGia, NguoiNhap = "Thủ kho FPT", NgayNhap = DateTime.Now.AddDays(-4), GhiChu = "Nhập lô đầu kỳ TB01 - Modem Wi-Fi 6" },
+            new PhieuNhap { MaTB = tb02.MaTB, SoLuong = 35, DonGia = tb02.DonGia, TongTien = 35 * tb02.DonGia, NguoiNhap = "Thủ kho FPT", NgayNhap = DateTime.Now.AddDays(-3), GhiChu = "Nhập lô TB02 - Wi-Fi 6 Mesh (F1/F2)" },
+            new PhieuNhap { MaTB = tb03.MaTB, SoLuong = 15, DonGia = tb03.DonGia, TongTien = 15 * tb03.DonGia, NguoiNhap = "Thủ kho FPT", NgayNhap = DateTime.Now.AddDays(-2), GhiChu = "Nhập thiết bị Wi-Fi 7 SpeedX (TB03)" },
+            new PhieuNhap { MaTB = tb07.MaTB, SoLuong = 35, DonGia = tb07.DonGia, TongTien = 35 * tb07.DonGia, NguoiNhap = "Thủ kho FPT", NgayNhap = DateTime.Now.AddDays(-2), GhiChu = "Nhập đầu thu TB07 - FPT Play Box T650" },
+            new PhieuNhap { MaTB = tb08.MaTB, SoLuong = 25, DonGia = tb08.DonGia, TongTien = 25 * tb08.DonGia, NguoiNhap = "Thủ kho FPT", NgayNhap = DateTime.Now.AddDays(-1), GhiChu = "Nhập TB08 - FPT Camera Play 4 trong nhà" },
+            new PhieuNhap { MaTB = tb09.MaTB, SoLuong = 22, DonGia = tb09.DonGia, TongTien = 22 * tb09.DonGia, NguoiNhap = "Thủ kho FPT", NgayNhap = DateTime.Now.AddHours(-12), GhiChu = "Nhập TB09 - FPT Camera IQ 4S ngoài trời" }
         );
 
         var px1 = new PhieuXuat
         {
             MaTB = tb01.MaTB,
             SoLuong = 5,
+            TongTien = 5 * tb01.DonGia,
+            SoDuTruoc = 97_250_000m,
+            SoDuSau = 100_000_000m,
             NguoiNhanKTV = "Nguyễn Văn Minh (KTV)",
             NguoiXuat = "Thủ kho FPT",
             NgayXuat = DateTime.Now.AddDays(-2),
             GhiChu = "Triển khai gói Giga/Sky (TB01)",
             ChiTiets = new List<PhieuXuatChiTiet>
             {
-                new PhieuXuatChiTiet { MaTB = tb01.MaTB, SoLuong = 5, SerialList = "FPT-WF6-00101 .. 00105" }
+                new PhieuXuatChiTiet { MaTB = tb01.MaTB, SoLuong = 5, DonGia = tb01.DonGia, ThanhTien = 5 * tb01.DonGia, SerialList = "FPT-WF6-00101 .. 00105" }
             }
         };
         var px2 = new PhieuXuat
         {
             MaTB = tb07.MaTB,
             SoLuong = 5,
+            TongTien = (3 * tb07.DonGia) + (2 * tb01.DonGia),
+            SoDuTruoc = 96_830_000m,
+            SoDuSau = 100_000_000m,
             NguoiNhanKTV = "Trần Hoàng Nam (KTV)",
             NguoiXuat = "Thủ kho FPT",
             NgayXuat = DateTime.Now.AddHours(-4),
             GhiChu = "Combo Giga F1 / Sky F1 (TB01 + TB07)",
             ChiTiets = new List<PhieuXuatChiTiet>
             {
-                new PhieuXuatChiTiet { MaTB = tb07.MaTB, SoLuong = 3, SerialList = "T650-88201 .. 88203" },
-                new PhieuXuatChiTiet { MaTB = tb01.MaTB, SoLuong = 2, SerialList = "FPT-WF6-00106 .. 00107" }
+                new PhieuXuatChiTiet { MaTB = tb07.MaTB, SoLuong = 3, DonGia = tb07.DonGia, ThanhTien = 3 * tb07.DonGia, SerialList = "T650-88201 .. 88203" },
+                new PhieuXuatChiTiet { MaTB = tb01.MaTB, SoLuong = 2, DonGia = tb01.DonGia, ThanhTien = 2 * tb01.DonGia, SerialList = "FPT-WF6-00106 .. 00107" }
             }
         };
         db.PhieuXuats.AddRange(px1, px2);

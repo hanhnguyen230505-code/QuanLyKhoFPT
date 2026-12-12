@@ -5,12 +5,16 @@
     var ktvNames = ViewBag.KtvNames as List<string> ?? new();
     int initialMaTB = Model.MaTB ?? 0;
     string nextCode = ViewBag.NextMaHopDong as string ?? "HĐ HN-2026-0001";
+    decimal soDu = ViewBag.SoDuTaiKhoan != null ? (decimal)ViewBag.SoDuTaiKhoan : 0m;
 }
 
 <div class="row justify-content-center">
-    <div class="col-lg-9">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="fw-bold mb-0 text-primary">- Phiếu xuất kho (Hỗ trợ Combo &amp; Serial)</h3>
+    <div class="col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <h3 class="fw-bold mb-0 text-primary">- Phiếu xuất kho &amp; Lập hóa đơn (Combo &amp; Serial)</h3>
+                <div class="small text-muted">Số dư tài khoản quỹ kho hiện tại: <strong class="text-dark">@soDu.ToString("N0")đ</strong></div>
+            </div>
             <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
         </div>
 
@@ -22,6 +26,10 @@
                         @ViewBag.Error
                     </div>
                 }
+
+                <div class="alert alert-info py-2 small mb-3">
+                    Khi xuất kho, hệ thống tự động <strong>trừ tồn kho</strong>, <strong>cộng tiền thu thiết bị vào tài khoản Thủ kho</strong>, thông báo xuất Excel và chuyển sang <strong>in hóa đơn chi tiết</strong>.
+                </div>
 
                 <form asp-action="XuatKho" method="post">
                     <div class="mb-3">
@@ -36,15 +44,17 @@
                                 <thead>
                                     <tr>
                                         <th class="ps-2">Thiết bị</th>
-                                        <th style="width: 105px;">Số lượng</th>
-                                        <th>Serial / MAC (tùy chọn)</th>
-                                        <th>Tồn kho</th>
-                                        <th style="width: 50px;"></th>
+                                        <th style="width: 85px;">SL</th>
+                                        <th style="width: 130px;">Đơn giá (đ)</th>
+                                        <th>Serial / MAC</th>
+                                        <th>Tồn &amp; Thành tiền</th>
+                                        <th style="width: 45px;"></th>
                                     </tr>
                                 </thead>
                                 <tbody id="xuatBody"></tbody>
                             </table>
                         </div>
+                        <div class="p-3 bg-light border rounded mt-2 small" id="totalMoneyBox"></div>
                     </div>
 
                     <div class="mb-3">
@@ -66,11 +76,11 @@
                             </button>
                         </div>
                         <textarea asp-for="GhiChu" id="inputGhiChu" class="form-control" rows="2"
-                                  placeholder="VD: @nextCode - Triển khai khu vực Cầu Giấy, bảo trì khách hàng..."></textarea>
+                                  placeholder="VD: @nextCode - Triển khai khu vực Tuy Hòa..."></textarea>
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary px-4">Xác nhận xuất &amp; In phiếu</button>
+                        <button type="submit" class="btn btn-primary px-4">Xác nhận xuất &amp; In hóa đơn</button>
                         <a asp-action="Index" class="btn btn-light border">Hủy</a>
                     </div>
                 </form>
@@ -83,35 +93,52 @@
     <script>
         (function () {
             const devices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                thietBis.Select(t => new { maTB = t.MaTB, tenTB = t.TenTB, ton = t.SoLuongTon, dvt = t.DonViTinh })
+                thietBis.Select(t => new { maTB = t.MaTB, code = string.IsNullOrWhiteSpace(t.MaCode) ? $"TB{t.MaTB:D2}" : t.MaCode, tenTB = t.TenTB, ton = t.SoLuongTon, dvt = t.DonViTinh, gia = t.DonGia })
             ));
             const deviceMap = Object.fromEntries(devices.map(d => [String(d.maTB), d]));
+            const currentBalance = @soDu.ToString(System.Globalization.CultureInfo.InvariantCulture);
             const body = document.getElementById('xuatBody');
             const btnAdd = document.getElementById('btnAddRow');
+            const totalBox = document.getElementById('totalMoneyBox');
+            const fmt = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
 
             function buildOptions(selectedId) {
                 return `<option value="0">-- Chọn thiết bị --</option>` + devices.map(d =>
-                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>${d.tenTB} (tồn: ${d.ton} ${d.dvt})</option>`
+                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>[${d.code}] ${d.tenTB} (tồn: ${d.ton})</option>`
                 ).join('');
             }
 
-            function updateStock(tr) {
-                const sel = tr.querySelector('select[name="maTBs"]');
-                const qty = tr.querySelector('input[name="soLuongs"]');
-                const cell = tr.querySelector('.stock-cell');
-                const info = deviceMap[sel.value];
-                if (!info) {
-                    cell.innerHTML = '<span class="text-muted small">—</span>';
-                    return;
-                }
-                const want = Math.max(0, parseInt(qty.value || '0', 10));
-                const remain = info.ton - want;
-                const cls = remain < 0 ? 'text-danger' : 'text-primary';
-                const warn = remain < 0 ? ' (Quá tồn!)' : '';
-                cell.innerHTML = `<span class="small ${cls} fw-semibold">${info.ton} &rarr; ${remain} ${info.dvt}${warn}</span>`;
+            function recalcAll() {
+                let grandTotal = 0;
+                body.querySelectorAll('tr').forEach(tr => {
+                    const sel = tr.querySelector('select[name="maTBs"]');
+                    const qty = tr.querySelector('input[name="soLuongs"]');
+                    const price = tr.querySelector('input[name="donGias"]');
+                    const cell = tr.querySelector('.stock-cell');
+                    const info = deviceMap[sel.value];
+                    if (!info) {
+                        cell.innerHTML = '<span class="text-muted small">—</span>';
+                        return;
+                    }
+                    const want = Math.max(0, parseInt(qty.value || '0', 10));
+                    const dg = Math.max(0, parseFloat(price.value || '0'));
+                    const lineTotal = want * dg;
+                    grandTotal += lineTotal;
+                    const remain = info.ton - want;
+                    const cls = remain < 0 ? 'text-danger' : 'text-primary';
+                    const warn = remain < 0 ? ' (Quá tồn!)' : '';
+                    cell.innerHTML = `<div class="small ${cls} fw-semibold">${info.ton} &rarr; ${remain} ${info.dvt}${warn}</div><div class="small fw-bold text-success">+${fmt(lineTotal)}</div>`;
+                });
+
+                const after = currentBalance + grandTotal;
+                totalBox.innerHTML = `
+                    <div>Tổng tiền hóa đơn xuất: <strong class="text-success">+${fmt(grandTotal)}</strong> (cộng vào tài khoản Thủ kho)</div>
+                    <div>Số dư tài khoản: <strong>${fmt(currentBalance)}</strong> &rarr; Sau xuất: <strong class="text-primary">${fmt(after)}</strong></div>
+                `;
             }
 
             function addRow(selectedId = 0, qtyVal = 1) {
+                const initGia = deviceMap[String(selectedId)] ? deviceMap[String(selectedId)].gia : 0;
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="ps-2">
@@ -119,6 +146,9 @@
                     </td>
                     <td>
                         <input name="soLuongs" type="number" min="1" value="${qtyVal}" class="form-control form-control-sm" />
+                    </td>
+                    <td>
+                        <input name="donGias" type="number" min="0" step="1000" value="${initGia}" class="form-control form-control-sm" />
                     </td>
                     <td>
                         <input name="serials" type="text" class="form-control form-control-sm" placeholder="VD: SN-88210..." />
@@ -132,12 +162,18 @@
 
                 const sel = tr.querySelector('select[name="maTBs"]');
                 const qty = tr.querySelector('input[name="soLuongs"]');
+                const price = tr.querySelector('input[name="donGias"]');
                 tr.querySelector('.btn-rm').addEventListener('click', () => {
-                    if (body.children.length > 1) tr.remove();
+                    if (body.children.length > 1) { tr.remove(); recalcAll(); }
                 });
-                sel.addEventListener('change', () => updateStock(tr));
-                qty.addEventListener('input', () => updateStock(tr));
-                updateStock(tr);
+                sel.addEventListener('change', () => {
+                    const info = deviceMap[sel.value];
+                    price.value = info ? info.gia : 0;
+                    recalcAll();
+                });
+                qty.addEventListener('input', recalcAll);
+                price.addEventListener('input', recalcAll);
+                recalcAll();
             }
 
             btnAdd.addEventListener('click', () => addRow(0, 1));

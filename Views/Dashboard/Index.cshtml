@@ -5,19 +5,38 @@
     var topKtvs = ViewBag.TopKtvs as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
     int choDuyet = ViewBag.ChoDuyetCount != null ? (int)ViewBag.ChoDuyetCount : 0;
     int sapHet = ViewBag.SapHetCount != null ? (int)ViewBag.SapHetCount : 0;
+    decimal soDuTaiKhoan = ViewBag.SoDuTaiKhoan != null ? (decimal)ViewBag.SoDuTaiKhoan : 0m;
+    int chuaXuatExcel = ViewBag.ChuaXuatExcelCount != null ? (int)ViewBag.ChuaXuatExcelCount : 0;
+    decimal tongChiNhap = ViewBag.TongChiNhap != null ? (decimal)ViewBag.TongChiNhap : 0m;
+    decimal tongThuXuat = ViewBag.TongThuXuat != null ? (decimal)ViewBag.TongThuXuat : 0m;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1">Bảng điều khiển Tổng quan Kho FPT</h2>
-        <p class="text-muted mb-0">Theo dõi nhanh tồn kho, biến động nhập xuất 7 ngày và yêu cầu từ kỹ thuật viên</p>
+        <p class="text-muted mb-0">Theo dõi nhanh tồn kho, biến động nhập xuất, số dư tài khoản kho và thông báo xuất Excel</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="ThietBi" asp-action="NhapKho" class="btn btn-success">+ Nhập kho</a>
-        <a asp-controller="ThietBi" asp-action="XuatKho" class="btn btn-primary">- Xuất kho</a>
-        <a asp-controller="ThietBi" asp-action="ExportTonKhoCsv" class="btn btn-outline-dark">Xuất Excel (CSV)</a>
+        <a asp-controller="ThietBi" asp-action="NhapKho" class="btn btn-success">+ Nhập kho &amp; In HĐ</a>
+        <a asp-controller="ThietBi" asp-action="XuatKho" class="btn btn-primary">- Xuất kho &amp; In HĐ</a>
+        <a asp-controller="ThietBi" asp-action="ExportThongBaoExcel" class="btn btn-warning fw-semibold">
+            Xuất Excel biến động @(chuaXuatExcel > 0 ? $"({chuaXuatExcel})" : "")
+        </a>
+        <a asp-controller="ThietBi" asp-action="ExportTonKhoCsv" class="btn btn-outline-dark">Xuất Excel tồn kho</a>
     </div>
 </div>
+
+@if (chuaXuatExcel > 0)
+{
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-3">
+        <div>
+            <strong>Thông báo Thủ kho:</strong> Có <strong>@chuaXuatExcel</strong> giao dịch nhập / xuất thiết bị mới đã cập nhật số dư tài khoản kho và cần xuất Excel.
+        </div>
+        <a asp-controller="ThietBi" asp-action="ExportThongBaoExcel" class="btn btn-sm btn-dark fw-semibold">
+            Xuất Excel ngay &rarr;
+        </a>
+    </div>
+}
 
 @if (choDuyet > 0)
 {
@@ -102,6 +121,30 @@
                     </svg>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card card-kpi card-kpi-accent-blue p-3 h-100">
+            <div class="text-muted small fw-semibold">Số dư tài khoản kho (Thủ kho)</div>
+            <div class="fs-3 fw-bold text-primary mt-1">@soDuTaiKhoan.ToString("N0") đ</div>
+            <div class="small text-muted">Tự động trừ khi Nhập / cộng khi Xuất</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card card-kpi card-kpi-accent-red p-3 h-100">
+            <div class="text-muted small fw-semibold">Tổng tiền đã chi Nhập kho (-TK)</div>
+            <div class="fs-3 fw-bold text-danger mt-1">-@tongChiNhap.ToString("N0") đ</div>
+            <div class="small text-muted">Tính theo tổng hóa đơn nhập</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card card-kpi card-kpi-accent-green p-3 h-100">
+            <div class="text-muted small fw-semibold">Tổng tiền đã thu Xuất kho (+TK)</div>
+            <div class="fs-3 fw-bold text-success mt-1">+@tongThuXuat.ToString("N0") đ</div>
+            <div class="small text-muted">Tính theo tổng hóa đơn xuất</div>
         </div>
     </div>
 </div>

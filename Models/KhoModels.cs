@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuanLyKhoFPT.Models
 {
-    // 1. Bảng Người dùng (Đăng nhập & phân quyền)
+    // 1. Bảng Người dùng (Đăng nhập, phân quyền & số dư tài khoản)
     public class NguoiDung
     {
         [Key]
@@ -26,6 +26,9 @@ namespace QuanLyKhoFPT.Models
 
         [Display(Name = "Đang hoạt động")]
         public bool HoatDong { get; set; } = true;
+
+        [Display(Name = "Số dư tài khoản (VNĐ)")]
+        public decimal SoDuTaiKhoan { get; set; } = 0;
     }
 
     // 2. Bảng Loại thiết bị (Modem, Box, Camera, Vật tư)
@@ -63,6 +66,10 @@ namespace QuanLyKhoFPT.Models
         [Display(Name = "Số lượng tồn")]
         public int SoLuongTon { get; set; } = 0;
 
+        [Range(0, double.MaxValue, ErrorMessage = "Đơn giá không được âm")]
+        [Display(Name = "Đơn giá hạch toán (VNĐ)")]
+        public decimal DonGia { get; set; } = 0;
+
         [Display(Name = "Vai trò kỹ thuật")]
         public string? VaiTroKyThuat { get; set; }
 
@@ -82,7 +89,7 @@ namespace QuanLyKhoFPT.Models
         public LoaiThietBi? LoaiThietBi { get; set; }
     }
 
-    // 4. Bảng Phiếu nhập kho
+    // 4. Bảng Phiếu nhập kho (Trừ tiền tài khoản quỹ kho)
     public class PhieuNhap
     {
         [Key]
@@ -101,11 +108,26 @@ namespace QuanLyKhoFPT.Models
         [Display(Name = "Số lượng nhập")]
         public int SoLuong { get; set; }
 
+        [Display(Name = "Đơn giá nhập (VNĐ)")]
+        public decimal DonGia { get; set; } = 0;
+
+        [Display(Name = "Tổng tiền (VNĐ)")]
+        public decimal TongTien { get; set; } = 0;
+
+        public decimal SoDuTruoc { get; set; } = 0;
+
+        public decimal SoDuSau { get; set; } = 0;
+
+        [Display(Name = "Người thực hiện")]
+        public string? NguoiNhap { get; set; }
+
+        public int? MaYC { get; set; }
+
         [Display(Name = "Ghi chú")]
         public string? GhiChu { get; set; }
     }
 
-    // 5. Bảng Phiếu xuất kho (Cho kỹ thuật viên - hỗ trợ xuất nhiều thiết bị Combo)
+    // 5. Bảng Phiếu xuất kho (Cộng tiền vào tài khoản quỹ kho - hỗ trợ Combo)
     public class PhieuXuat
     {
         [Key]
@@ -122,6 +144,13 @@ namespace QuanLyKhoFPT.Models
 
         [Display(Name = "Tổng số lượng xuất")]
         public int SoLuong { get; set; }
+
+        [Display(Name = "Tổng tiền (VNĐ)")]
+        public decimal TongTien { get; set; } = 0;
+
+        public decimal SoDuTruoc { get; set; } = 0;
+
+        public decimal SoDuSau { get; set; } = 0;
 
         [Required(ErrorMessage = "Vui lòng nhập tên kỹ thuật viên nhận")]
         [Display(Name = "Kỹ thuật viên nhận")]
@@ -158,15 +187,22 @@ namespace QuanLyKhoFPT.Models
         [Range(1, int.MaxValue, ErrorMessage = "Số lượng xuất phải lớn hơn 0")]
         public int SoLuong { get; set; }
 
+        public decimal DonGia { get; set; } = 0;
+
+        public decimal ThanhTien { get; set; } = 0;
+
         [Display(Name = "Serial / MAC")]
         public string? SerialList { get; set; }
     }
 
-    // 6. Bảng Yêu cầu xuất thiết bị (KTV gửi Thủ kho - hỗ trợ Combo nhiều thiết bị)
+    // 6. Bảng Yêu cầu Nhập / Xuất thiết bị (KTV hoặc Thủ kho gửi)
     public class YeuCauXuat
     {
         [Key]
         public int MaYC { get; set; }
+
+        [Display(Name = "Loại yêu cầu")]
+        public string LoaiYeuCau { get; set; } = "Xuat"; // Xuat | Nhap
 
         [Display(Name = "Ngày yêu cầu")]
         public DateTime NgayYeuCau { get; set; } = DateTime.Now;
@@ -180,17 +216,17 @@ namespace QuanLyKhoFPT.Models
         [Display(Name = "Tổng số lượng")]
         public int SoLuong { get; set; } = 1;
 
-        [Required(ErrorMessage = "Vui lòng nhập tên kỹ thuật viên")]
-        [Display(Name = "Kỹ thuật viên yêu cầu")]
+        [Required(ErrorMessage = "Vui lòng nhập tên người yêu cầu")]
+        [Display(Name = "Người yêu cầu (KTV / Thủ kho)")]
         public string TenKTV { get; set; } = string.Empty;
 
         public string? TaiKhoanKTV { get; set; }
 
-        [Required(ErrorMessage = "Vui lòng nhập thông tin khách hàng / hợp đồng lắp đặt")]
-        [Display(Name = "Khách hàng / Hợp đồng lắp đặt")]
+        [Required(ErrorMessage = "Vui lòng nhập thông tin khách hàng / đơn hàng")]
+        [Display(Name = "Khách hàng / Hợp đồng / Nguồn nhập")]
         public string KhachHangHopDong { get; set; } = string.Empty;
 
-        [Display(Name = "Ghi chú lắp đặt")]
+        [Display(Name = "Ghi chú")]
         public string? LyDoGhiChu { get; set; }
 
         [Display(Name = "Trạng thái")]
@@ -204,10 +240,12 @@ namespace QuanLyKhoFPT.Models
 
         public int? MaPX { get; set; }
 
+        public int? MaPN { get; set; }
+
         public ICollection<YeuCauXuatChiTiet> ChiTiets { get; set; } = new List<YeuCauXuatChiTiet>();
     }
 
-    // 6b. Chi tiết từng thiết bị trong Yêu cầu xuất
+    // 6b. Chi tiết từng thiết bị trong Yêu cầu
     public class YeuCauXuatChiTiet
     {
         [Key]
@@ -261,5 +299,28 @@ namespace QuanLyKhoFPT.Models
 
         [ForeignKey("MaTBGoiY")]
         public ThietBi? ThietBiGoiY { get; set; }
+    }
+
+    // 8. Bảng Thông báo biến động tài khoản & nhắc xuất Excel cho Thủ kho
+    public class ThongBaoKho
+    {
+        [Key]
+        public int MaTBao { get; set; }
+
+        public DateTime NgayTao { get; set; } = DateTime.Now;
+
+        public string LoaiGiaoDich { get; set; } = "XuatKho"; // NhapKho | XuatKho
+
+        public int MaPhieu { get; set; }
+
+        public string TieuDe { get; set; } = string.Empty;
+
+        public string NoiDung { get; set; } = string.Empty;
+
+        public decimal SoTienBienDong { get; set; } = 0; // NhapKho: âm (-), XuatKho: dương (+)
+
+        public decimal SoDuSau { get; set; } = 0;
+
+        public bool DaXuatExcel { get; set; } = false;
     }
 }

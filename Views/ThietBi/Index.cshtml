@@ -126,6 +126,7 @@
                     <th>Tên thiết bị &amp; Vai trò kỹ thuật</th>
                     <th>Loại thiết bị</th>
                     <th>Giá lẻ / Cách tính tiền</th>
+                    <th class="text-end">Đơn giá kho</th>
                     <th>ĐVT</th>
                     <th class="text-end">Tồn kho</th>
                     <th>Trạng thái</th>
@@ -136,7 +137,7 @@
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
+                        <td colspan="9" class="text-center py-5 text-muted">
                             Không tìm thấy thiết bị nào phù hợp.
                         </td>
                     </tr>
@@ -181,6 +182,7 @@
                                     <div class="text-muted">Giá lẻ: @item.GiaLe</div>
                                 }
                             </td>
+                            <td class="text-end fw-semibold text-nowrap">@item.DonGia.ToString("N0") đ</td>
                             <td>@item.DonViTinh</td>
                             <td class="text-end fw-bold fs-6">@item.SoLuongTon</td>
                             <td>

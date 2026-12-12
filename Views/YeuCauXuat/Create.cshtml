@@ -9,12 +9,13 @@
     string? comboSelected = ViewBag.ComboSelected as string;
     string nextCode = ViewBag.NextMaHopDong as string ?? "HĐ HN-2026-0001";
     string? lastApprovedCode = ViewBag.LastApprovedCode as string;
+    string loaiYC = string.IsNullOrWhiteSpace(Model.LoaiYeuCau) ? "Xuat" : Model.LoaiYeuCau;
 }
 
 <div class="row justify-content-center">
     <div class="col-lg-9">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="fw-bold mb-0">Yêu cầu xuất thiết bị đi lắp đặt</h3>
+            <h3 class="fw-bold mb-0">Gửi yêu cầu nhập / xuất thiết bị</h3>
             <div class="d-flex gap-2">
                 <a asp-controller="KhachHang" asp-action="Index" class="btn btn-outline-primary btn-sm">DS Khách hàng</a>
                 <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Danh sách yêu cầu</a>
@@ -24,11 +25,29 @@
         <div class="card card-panel">
             <div class="card-body p-4">
                 <div class="alert alert-info py-2 small mb-3">
-                    Hỗ trợ chọn <strong>nhiều thiết bị cùng lúc (Combo)</strong>. Chọn khách hàng gợi ý hoặc tự nhập khách hàng mới, sau khi gửi thông báo sẽ chuyển ngay tới <strong>Thủ kho</strong>.
+                    Hỗ trợ yêu cầu <strong>Xuất kho (+ tiền TK)</strong> hoặc <strong>Nhập kho (- tiền TK)</strong> nhiều thiết bị (Combo). Sau khi Thủ kho duyệt sẽ bắt buộc <strong>in hóa đơn chi tiết</strong> và thông báo <strong>xuất Excel</strong>.
                 </div>
 
                 <form asp-action="Create" method="post">
                     <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3 p-3 bg-light border rounded">
+                        <label class="form-label fw-semibold d-block mb-2">Loại yêu cầu *</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="LoaiYeuCau" id="loaiXuat" value="Xuat" checked="@(loaiYC != "Nhap")" />
+                                <label class="form-check-label fw-semibold text-primary" for="loaiXuat">
+                                    Yêu cầu Xuất thiết bị đi lắp (+ cộng tiền vào TK kho)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="LoaiYeuCau" id="loaiNhap" value="Nhap" checked="@(loaiYC == "Nhap")" />
+                                <label class="form-check-label fw-semibold text-success" for="loaiNhap">
+                                    Yêu cầu Nhập thiết bị về kho (- trừ tiền từ TK kho)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -114,12 +133,17 @@
                                     <tr>
                                         <th class="ps-2">Thiết bị</th>
                                         <th style="width: 115px;">Số lượng</th>
+                                        <th class="text-end" style="width: 150px;">Thành tiền dự kiến</th>
                                         <th>Tồn kho hiện có</th>
                                         <th style="width: 60px;"></th>
                                     </tr>
                                 </thead>
                                 <tbody id="comboBody"></tbody>
                             </table>
+                        </div>
+                        <div class="mt-2 p-2 px-3 bg-light border rounded d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">Tổng giá trị hóa đơn dự kiến (khi Thủ kho duyệt):</span>
+                            <strong id="estimatedInvoiceTotal" class="fs-6 text-primary">0 đ (+TK)</strong>
                         </div>
                     </div>
 
@@ -164,7 +188,7 @@
     <script>
         (function () {
             const devices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                thietBis.Select(t => new { maTB = t.MaTB, code = string.IsNullOrWhiteSpace(t.MaCode) ? $"TB{t.MaTB:D2}" : t.MaCode, tenTB = t.TenTB, ton = t.SoLuongTon, dvt = t.DonViTinh })
+                thietBis.Select(t => new { maTB = t.MaTB, code = string.IsNullOrWhiteSpace(t.MaCode) ? $"TB{t.MaTB:D2}" : t.MaCode, tenTB = t.TenTB, ton = t.SoLuongTon, dvt = t.DonViTinh, donGia = t.DonGia })
             ));
             const deviceMap = Object.fromEntries(devices.map(d => [String(d.maTB), d]));
             const deviceByCode = Object.fromEntries(devices.map(d => [d.code, d]));
@@ -214,9 +238,35 @@
                 });
             }
 
+            const estimatedTotalEl = document.getElementById('estimatedInvoiceTotal');
+            const isNhapMode = () => document.getElementById('loaiNhap')?.checked === true;
+            const fmtMoney = (v) => Math.round(v || 0).toLocaleString('vi-VN') + ' đ';
+
+            function updateEstimatedSummary() {
+                let total = 0;
+                comboBody.querySelectorAll('tr').forEach(tr => {
+                    const sel = tr.querySelector('select[name="maTBs"]');
+                    const qty = tr.querySelector('input[name="soLuongs"]');
+                    const info = deviceMap[sel.value];
+                    if (info) {
+                        const want = Math.max(0, parseInt(qty.value || '0', 10));
+                        total += (info.donGia || 0) * want;
+                    }
+                });
+                if (estimatedTotalEl) {
+                    if (isNhapMode()) {
+                        estimatedTotalEl.className = 'fs-6 text-danger';
+                        estimatedTotalEl.textContent = '-' + fmtMoney(total) + ' (Trừ TK khi duyệt nhập)';
+                    } else {
+                        estimatedTotalEl.className = 'fs-6 text-success';
+                        estimatedTotalEl.textContent = '+' + fmtMoney(total) + ' (Cộng TK khi duyệt xuất)';
+                    }
+                }
+            }
+
             function buildDeviceOptions(selectedId) {
                 return `<option value="0">-- Chọn thiết bị --</option>` + devices.map(d =>
-                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>[${d.code}] ${d.tenTB} (tồn: ${d.ton} ${d.dvt})</option>`
+                    `<option value="${d.maTB}" ${String(d.maTB) === String(selectedId) ? 'selected' : ''}>[${d.code}] ${d.tenTB} (tồn: ${d.ton} ${d.dvt} | ${fmtMoney(d.donGia)})</option>`
                 ).join('');
             }
 
@@ -224,14 +274,19 @@
                 const sel = tr.querySelector('select[name="maTBs"]');
                 const qty = tr.querySelector('input[name="soLuongs"]');
                 const cell = tr.querySelector('.row-stock-info');
+                const priceCell = tr.querySelector('.row-price-info');
                 const info = deviceMap[sel.value];
                 if (!info) {
                     cell.innerHTML = '<span class="text-muted small">Chưa chọn</span>';
+                    if (priceCell) priceCell.textContent = '0 đ';
+                    updateEstimatedSummary();
                     return;
                 }
                 const want = Math.max(0, parseInt(qty.value || '0', 10));
-                const warn = want > info.ton ? ' <span class="text-danger fw-semibold">(Thiếu hàng!)</span>' : '';
+                const warn = !isNhapMode() && want > info.ton ? ' <span class="text-danger fw-semibold">(Thiếu hàng!)</span>' : '';
                 cell.innerHTML = `<span class="small"><strong>${info.ton} ${info.dvt}</strong>${warn}</span>`;
+                if (priceCell) priceCell.textContent = fmtMoney((info.donGia || 0) * want);
+                updateEstimatedSummary();
             }
 
             function addRow(selectedMaTB = 0, qtyVal = 1) {
@@ -243,6 +298,7 @@
                     <td>
                         <input name="soLuongs" type="number" min="1" value="${qtyVal}" class="form-control form-control-sm" />
                     </td>
+                    <td class="text-end fw-semibold small row-price-info">0 đ</td>
                     <td class="row-stock-info"></td>
                     <td class="text-end pe-2">
                         <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" title="Xóa dòng">&times;</button>
@@ -257,11 +313,20 @@
                 sel.addEventListener('change', () => updateRowStock(tr));
                 qty.addEventListener('input', () => updateRowStock(tr));
                 rm.addEventListener('click', () => {
-                    if (comboBody.children.length > 1) tr.remove();
+                    if (comboBody.children.length > 1) {
+                        tr.remove();
+                        updateEstimatedSummary();
+                    }
                 });
 
                 updateRowStock(tr);
             }
+
+            document.querySelectorAll('input[name="LoaiYeuCau"]').forEach(r => {
+                r.addEventListener('change', () => {
+                    comboBody.querySelectorAll('tr').forEach(tr => updateRowStock(tr));
+                });
+            });
 
             btnAdd.addEventListener('click', () => addRow(0, 1));
 

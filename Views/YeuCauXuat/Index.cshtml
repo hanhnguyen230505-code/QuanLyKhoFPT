@@ -1,7 +1,7 @@
 @model IEnumerable<QuanLyKhoFPT.Models.YeuCauXuat>
 @inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    ViewData["Title"] = "Yêu cầu xuất thiết bị";
+    ViewData["Title"] = "Yêu cầu nhập / xuất thiết bị";
     var role = HttpContextAccessor.HttpContext?.Session.GetString("Role");
     bool isThuKho = role == "ThuKho";
     string trangThai = ViewBag.TrangThai as string ?? "all";
@@ -10,19 +10,19 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1">
-            @(isThuKho ? "Yêu cầu xuất thiết bị từ Kỹ thuật viên" : "Yêu cầu xuất thiết bị của tôi")
+            @(isThuKho ? "Yêu cầu nhập / xuất thiết bị từ Kỹ thuật viên" : "Yêu cầu nhập / xuất thiết bị của tôi")
         </h2>
         <p class="text-muted mb-0">
             @(isThuKho
-                ? "Duyệt yêu cầu đơn lẻ hoặc Combo từ KTV, tự động trừ tồn kho và in phiếu xuất chi tiết"
-                : "Gửi yêu cầu nhận thiết bị đơn lẻ hoặc Combo đi lắp đặt tới Thủ kho")
+                ? "Duyệt yêu cầu Xuất (+TK) hoặc Nhập (-TK) từ KTV, cập nhật tồn kho, thông báo xuất Excel và bắt buộc in hóa đơn chi tiết"
+                : "Gửi yêu cầu Xuất hoặc Nhập thiết bị tới Thủ kho")
         </p>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center">
         <span class="badge bg-light text-dark border py-2 px-3">
             Mã đơn tiếp theo: <strong class="text-primary">@ViewBag.NextMaHopDong</strong>
         </span>
-        <a asp-action="Create" class="btn btn-fpt">+ Gửi yêu cầu xuất mới</a>
+        <a asp-action="Create" class="btn btn-fpt">+ Gửi yêu cầu nhập / xuất</a>
         <a asp-controller="KhachHang" asp-action="Index" class="btn btn-outline-primary">Khách hàng lắp đặt</a>
         <a asp-controller="ThietBi" asp-action="Index" class="btn btn-outline-secondary">Kho thiết bị</a>
     </div>
@@ -110,15 +110,22 @@
                 {
                     foreach (var yc in Model)
                     {
+                        bool isNhapYC = yc.LoaiYeuCau == "Nhap";
                         var lines = yc.ChiTiets.Any()
-                            ? yc.ChiTiets.Select(c => new { Ten = c.ThietBi?.TenTB ?? $"TB #{c.MaTB}", Dvt = c.ThietBi?.DonViTinh ?? "", Ton = c.ThietBi?.SoLuongTon ?? 0, SL = c.SoLuong }).ToList()
-                            : new[] { new { Ten = yc.ThietBi?.TenTB ?? $"TB #{yc.MaTB}", Dvt = yc.ThietBi?.DonViTinh ?? "", Ton = yc.ThietBi?.SoLuongTon ?? 0, SL = yc.SoLuong } }.ToList();
+                            ? yc.ChiTiets.Select(c => new { Ten = c.ThietBi?.TenTB ?? $"TB #{c.MaTB}", Dvt = c.ThietBi?.DonViTinh ?? "", Ton = c.ThietBi?.SoLuongTon ?? 0, SL = c.SoLuong, Gia = c.ThietBi?.DonGia ?? 0m }).ToList()
+                            : new[] { new { Ten = yc.ThietBi?.TenTB ?? $"TB #{yc.MaTB}", Dvt = yc.ThietBi?.DonViTinh ?? "", Ton = yc.ThietBi?.SoLuongTon ?? 0, SL = yc.SoLuong, Gia = yc.ThietBi?.DonGia ?? 0m } }.ToList();
 
-                        bool thieuTon = yc.TrangThai == "ChoDuyet" && lines.Any(l => l.Ton < l.SL);
+                        bool thieuTon = !isNhapYC && yc.TrangThai == "ChoDuyet" && lines.Any(l => l.Ton < l.SL);
                         int tongSL = lines.Sum(l => l.SL);
+                        decimal uocTinhTien = lines.Sum(l => l.Gia * l.SL);
 
                         <tr class="@(yc.TrangThai == "ChoDuyet" ? "table-warning bg-opacity-25" : "")">
-                            <td class="ps-3 fw-semibold text-muted">#YC@yc.MaYC</td>
+                            <td class="ps-3 fw-semibold text-muted">
+                                <div>#YC@yc.MaYC</div>
+                                <span class="badge @(isNhapYC ? "bg-success" : "bg-primary") mt-1">
+                                    @(isNhapYC ? "Nhập (-TK)" : "Xuất (+TK)")
+                                </span>
+                            </td>
                             <td class="small">
                                 <div>@yc.NgayYeuCau.ToString("dd/MM/yyyy")</div>
                                 <div class="text-muted">@yc.NgayYeuCau.ToString("HH:mm")</div>
@@ -133,13 +140,16 @@
                                 {
                                     <div class="small mb-1">
                                         <span class="fw-semibold">@line.SL @line.Dvt</span> &times; @line.Ten
-                                        <span class="text-muted">(tồn: @line.Ton)</span>
-                                        @if (yc.TrangThai == "ChoDuyet" && line.Ton < line.SL)
+                                        <span class="text-muted">(tồn: @line.Ton | @((line.Gia * line.SL).ToString("N0")) đ)</span>
+                                        @if (!isNhapYC && yc.TrangThai == "ChoDuyet" && line.Ton < line.SL)
                                         {
                                             <span class="text-danger fw-semibold">[Thiếu!]</span>
                                         }
                                     </div>
                                 }
+                                <div class="small fw-semibold @(isNhapYC ? "text-danger" : "text-success")">
+                                    Hóa đơn ước tính: @(isNhapYC ? "-" : "+")@uocTinhTien.ToString("N0") đ
+                                </div>
                             </td>
                             <td class="text-end fw-bold fs-6">@tongSL</td>
                             <td style="max-width: 260px;">
@@ -156,7 +166,7 @@
                                 }
                                 else if (yc.TrangThai == "DaXuat")
                                 {
-                                    <span class="badge bg-success">Đã xuất kho</span>
+                                    <span class="badge bg-success">@(isNhapYC ? "Đã nhập kho" : "Đã xuất kho")</span>
                                     @if (yc.NgayXuLy.HasValue)
                                     {
                                         <div class="small text-muted mt-1">@yc.NgayXuLy.Value.ToString("dd/MM HH:mm")</div>
@@ -178,8 +188,8 @@
                                         <form asp-action="DuyetVaXuat" asp-route-id="@yc.MaYC" method="post" class="d-inline">
                                             <button type="submit" class="btn btn-success btn-sm"
                                                     disabled="@thieuTon"
-                                                    title="@(thieuTon ? "Không đủ tồn kho" : "Duyệt, trừ tồn kho và in phiếu xuất")">
-                                                Duyệt &amp; Xuất
+                                                    title="@(thieuTon ? "Không đủ tồn kho" : (isNhapYC ? "Duyệt nhập kho (-TK) và in hóa đơn" : "Duyệt xuất kho (+TK) và in hóa đơn"))">
+                                                @(isNhapYC ? "Duyệt & Nhập" : "Duyệt & Xuất")
                                             </button>
                                         </form>
                                         <button type="button" class="btn btn-outline-danger btn-sm"
@@ -189,12 +199,31 @@
                                         </button>
                                     </div>
                                 }
+                                else if (yc.TrangThai == "DaXuat" && yc.MaPN.HasValue)
+                                {
+                                    <div class="d-inline-flex gap-1">
+                                        <a asp-controller="ThietBi" asp-action="InPhieuNhap" asp-route-id="@yc.MaPN"
+                                           class="btn btn-outline-success btn-sm">
+                                            In HĐ (#PN@yc.MaPN)
+                                        </a>
+                                        <a asp-controller="ThietBi" asp-action="ExportPhieuNhapCsv" asp-route-id="@yc.MaPN"
+                                           class="btn btn-outline-dark btn-sm">
+                                            Excel
+                                        </a>
+                                    </div>
+                                }
                                 else if (yc.TrangThai == "DaXuat" && yc.MaPX.HasValue)
                                 {
-                                    <a asp-controller="ThietBi" asp-action="InPhieuXuat" asp-route-id="@yc.MaPX"
-                                       class="btn btn-outline-primary btn-sm">
-                                        In phiếu (#PX@yc.MaPX)
-                                    </a>
+                                    <div class="d-inline-flex gap-1">
+                                        <a asp-controller="ThietBi" asp-action="InPhieuXuat" asp-route-id="@yc.MaPX"
+                                           class="btn btn-outline-primary btn-sm">
+                                            In HĐ (#PX@yc.MaPX)
+                                        </a>
+                                        <a asp-controller="ThietBi" asp-action="ExportPhieuXuatCsv" asp-route-id="@yc.MaPX"
+                                           class="btn btn-outline-dark btn-sm">
+                                            Excel
+                                        </a>
+                                    </div>
                                 }
                                 else
                                 {

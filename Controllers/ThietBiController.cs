@@ -68,7 +68,7 @@ namespace QuanLyKhoFPT.Controllers
                 .ToList();
 
             var sb = new StringBuilder();
-            sb.AppendLine("MaTB,TenThietBi,LoaiThietBi,VaiTroKyThuat,GiaLeTachRieng,CachTinhTienThucTe,DonViTinh,SoLuongTon,TrangThai");
+            sb.AppendLine("MaTB,TenThietBi,LoaiThietBi,DonGiaVND,VaiTroKyThuat,GiaLeTachRieng,CachTinhTienThucTe,DonViTinh,SoLuongTon,GiaTriTonKhoVND,TrangThai");
             foreach (var tb in list)
             {
                 var code = string.IsNullOrWhiteSpace(tb.MaCode) ? $"TB{tb.MaTB:D2}" : tb.MaCode;
@@ -77,11 +77,13 @@ namespace QuanLyKhoFPT.Controllers
                     CsvEscape(code),
                     CsvEscape(tb.TenTB),
                     CsvEscape(tb.LoaiThietBi?.TenLoai ?? ""),
+                    tb.DonGia.ToString("0"),
                     CsvEscape(tb.VaiTroKyThuat ?? ""),
                     CsvEscape(tb.GiaLe ?? ""),
                     CsvEscape(tb.CachTinhTien ?? ""),
                     CsvEscape(tb.DonViTinh),
                     tb.SoLuongTon.ToString(),
+                    (tb.SoLuongTon * tb.DonGia).ToString("0"),
                     CsvEscape(trangThai)));
             }
 
@@ -154,6 +156,7 @@ namespace QuanLyKhoFPT.Controllers
                 existing.TenTB = tb.TenTB;
                 existing.DonViTinh = tb.DonViTinh;
                 existing.SoLuongTon = tb.SoLuongTon;
+                existing.DonGia = tb.DonGia;
                 existing.VaiTroKyThuat = tb.VaiTroKyThuat;
                 existing.GiaLe = tb.GiaLe;
                 existing.CachTinhTien = tb.CachTinhTien;
@@ -200,14 +203,17 @@ namespace QuanLyKhoFPT.Controllers
             return RedirectToAction("Index");
         }
 
-        // Nhập kho (Tự động cộng SoLuongTon)
+        // Nhập kho (Cộng tồn kho, trừ tiền tài khoản Thủ kho, thông báo xuất Excel & bắt buộc chuyển tới In hóa đơn)
         public IActionResult NhapKho(int? maTB)
         {
             if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
             if (!IsThuKho()) { TempData["Error"] = "Chức năng này chỉ dành cho Thủ kho!"; return RedirectToAction("Index"); }
-            ViewBag.MaTB = new SelectList(_db.ThietBis.OrderBy(t => t.TenTB), "MaTB", "TenTB", maTB);
-            ViewBag.ThietBis = _db.ThietBis.OrderBy(t => t.TenTB).ToList();
-            return View(new PhieuNhap { MaTB = maTB ?? 0, SoLuong = 1 });
+            var thietBis = _db.ThietBis.OrderBy(t => t.MaCode ?? "").ThenBy(t => t.TenTB).ToList();
+            var selected = maTB.HasValue ? thietBis.FirstOrDefault(t => t.MaTB == maTB.Value) : null;
+            ViewBag.MaTB = new SelectList(thietBis, "MaTB", "TenTB", maTB);
+            ViewBag.ThietBis = thietBis;
+            ViewBag.SoDuTaiKhoan = TaiKhoanKhoHelper.GetSoDuThuKho(_db);
+            return View(new PhieuNhap { MaTB = maTB ?? 0, SoLuong = 1, DonGia = selected?.DonGia ?? 0 });
         }
 
         [HttpPost]
@@ -220,27 +226,48 @@ namespace QuanLyKhoFPT.Controllers
             var tb = _db.ThietBis.Find(pn.MaTB);
             if (tb != null && pn.SoLuong > 0)
             {
+                var donGia = pn.DonGia > 0 ? pn.DonGia : tb.DonGia;
+                var tongTien = pn.SoLuong * donGia;
+
                 tb.SoLuongTon += pn.SoLuong; // Cộng tồn kho
+                pn.DonGia = donGia;
+                pn.TongTien = tongTien;
                 pn.NgayNhap = DateTime.Now;
+                pn.NguoiNhap = HttpContext.Session.GetString("User");
                 _db.PhieuNhaps.Add(pn);
                 _db.SaveChanges();
-                TempData["Success"] = $"Nhập thành công +{pn.SoLuong} {tb.DonViTinh} \"{tb.TenTB}\". Tồn kho mới: {tb.SoLuongTon}.";
-                return RedirectToAction("Index");
+
+                var (soDuTruoc, soDuSau) = TaiKhoanKhoHelper.GhiNhanBienDong(
+                    _db,
+                    "NhapKho",
+                    pn.MaPN,
+                    -tongTien,
+                    $"Nhập +{pn.SoLuong} {tb.DonViTinh} {tb.TenTB} | Trừ {-tongTien:N0}đ từ tài khoản | Cần xuất Excel & in hóa đơn");
+
+                pn.SoDuTruoc = soDuTruoc;
+                pn.SoDuSau = soDuSau;
+                _db.SaveChanges();
+
+                TempData["Success"] = $"Nhập thành công +{pn.SoLuong} {tb.DonViTinh} \"{tb.TenTB}\" (-{tongTien:N0}đ vào tài khoản). Vui lòng in hóa đơn bên dưới!";
+                return RedirectToAction("InPhieuNhap", new { id = pn.MaPN });
             }
 
             ViewBag.Error = tb == null ? "Vui lòng chọn thiết bị hợp lệ!" : "Số lượng nhập phải lớn hơn 0!";
-            ViewBag.MaTB = new SelectList(_db.ThietBis.OrderBy(t => t.TenTB), "MaTB", "TenTB", pn.MaTB);
-            ViewBag.ThietBis = _db.ThietBis.OrderBy(t => t.TenTB).ToList();
+            var thietBis = _db.ThietBis.OrderBy(t => t.MaCode ?? "").ThenBy(t => t.TenTB).ToList();
+            ViewBag.MaTB = new SelectList(thietBis, "MaTB", "TenTB", pn.MaTB);
+            ViewBag.ThietBis = thietBis;
+            ViewBag.SoDuTaiKhoan = TaiKhoanKhoHelper.GetSoDuThuKho(_db);
             return View(pn);
         }
 
-        // Xuất kho trực tiếp cho Kỹ thuật viên (Hỗ trợ nhiều thiết bị Combo + Serial/MAC)
+        // Xuất kho trực tiếp cho Kỹ thuật viên (Cộng tiền tài khoản Thủ kho, thông báo xuất Excel & bắt buộc In hóa đơn)
         public IActionResult XuatKho(int? maTB)
         {
             if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
             if (!IsThuKho()) { TempData["Error"] = "Chức năng này chỉ dành cho Thủ kho!"; return RedirectToAction("Index"); }
-            ViewBag.MaTB = new SelectList(_db.ThietBis.OrderBy(t => t.TenTB), "MaTB", "TenTB", maTB);
-            ViewBag.ThietBis = _db.ThietBis.OrderBy(t => t.TenTB).ToList();
+            var thietBis = _db.ThietBis.OrderBy(t => t.MaCode ?? "").ThenBy(t => t.TenTB).ToList();
+            ViewBag.MaTB = new SelectList(thietBis, "MaTB", "TenTB", maTB);
+            ViewBag.ThietBis = thietBis;
             ViewBag.KtvNames = _db.NguoiDungs
                 .Where(u => u.VaiTro == "KTV" && u.HoatDong)
                 .OrderBy(u => u.TenDangNhap)
@@ -248,29 +275,32 @@ namespace QuanLyKhoFPT.Controllers
                 .ToList();
             ViewBag.NextMaHopDong = OrderCodeHelper.GetNextOrderCode(_db);
             ViewBag.LastApprovedCode = OrderCodeHelper.GetLastApprovedOrderCode(_db);
+            ViewBag.SoDuTaiKhoan = TaiKhoanKhoHelper.GetSoDuThuKho(_db);
             return View(new PhieuXuat { MaTB = maTB ?? 0, SoLuong = 1 });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult XuatKho(PhieuXuat px, int[]? maTBs = null, int[]? soLuongs = null, string?[]? serials = null)
+        public IActionResult XuatKho(PhieuXuat px, int[]? maTBs = null, int[]? soLuongs = null, decimal[]? donGias = null, string?[]? serials = null)
         {
             if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
             if (!IsThuKho()) { TempData["Error"] = "Chức năng này chỉ dành cho Thủ kho!"; return RedirectToAction("Index"); }
 
-            var merged = new Dictionary<int, (int Qty, List<string> Serials)>();
+            var merged = new Dictionary<int, (int Qty, decimal? Price, List<string> Serials)>();
             if (maTBs != null && soLuongs != null && maTBs.Length > 0)
             {
                 for (int i = 0; i < maTBs.Length; i++)
                 {
                     var id = maTBs[i];
                     var qty = i < soLuongs.Length ? soLuongs[i] : 0;
+                    decimal? price = (donGias != null && i < donGias.Length && donGias[i] > 0) ? donGias[i] : null;
                     var ser = (serials != null && i < serials.Length) ? serials[i]?.Trim() : null;
                     if (id > 0 && qty > 0)
                     {
                         if (!merged.TryGetValue(id, out var entry))
-                            entry = (0, new List<string>());
+                            entry = (0, price, new List<string>());
                         entry.Qty += qty;
+                        if (price.HasValue) entry.Price = price;
                         if (!string.IsNullOrWhiteSpace(ser)) entry.Serials.Add(ser);
                         merged[id] = entry;
                     }
@@ -278,7 +308,7 @@ namespace QuanLyKhoFPT.Controllers
             }
             else if (px.MaTB.HasValue && px.MaTB.Value > 0 && px.SoLuong > 0)
             {
-                merged[px.MaTB.Value] = (px.SoLuong, new List<string>());
+                merged[px.MaTB.Value] = (px.SoLuong, null, new List<string>());
             }
 
             if (string.IsNullOrWhiteSpace(px.NguoiNhanKTV))
@@ -310,31 +340,52 @@ namespace QuanLyKhoFPT.Controllers
 
                 if (ViewBag.Error == null)
                 {
+                    var chiTiets = new List<PhieuXuatChiTiet>();
                     foreach (var kv in merged)
                     {
-                        devices[kv.Key].SoLuongTon -= kv.Value.Qty;
+                        var tb = devices[kv.Key];
+                        tb.SoLuongTon -= kv.Value.Qty;
+                        var dg = kv.Value.Price ?? tb.DonGia;
+                        chiTiets.Add(new PhieuXuatChiTiet
+                        {
+                            MaTB = kv.Key,
+                            SoLuong = kv.Value.Qty,
+                            DonGia = dg,
+                            ThanhTien = kv.Value.Qty * dg,
+                            SerialList = kv.Value.Serials.Count > 0 ? string.Join(", ", kv.Value.Serials) : null
+                        });
                     }
 
+                    var tongTien = chiTiets.Sum(c => c.ThanhTien);
                     px.MaTB = merged.First().Key;
                     px.SoLuong = merged.Values.Sum(v => v.Qty);
+                    px.TongTien = tongTien;
                     px.NgayXuat = DateTime.Now;
                     px.NguoiXuat = HttpContext.Session.GetString("User");
-                    px.ChiTiets = merged.Select(kv => new PhieuXuatChiTiet
-                    {
-                        MaTB = kv.Key,
-                        SoLuong = kv.Value.Qty,
-                        SerialList = kv.Value.Serials.Count > 0 ? string.Join(", ", kv.Value.Serials) : null
-                    }).ToList();
+                    px.ChiTiets = chiTiets;
 
                     _db.PhieuXuats.Add(px);
                     _db.SaveChanges();
-                    TempData["Success"] = $"Xuất thành công {px.ChiTiets.Count} dòng thiết bị (tổng {px.SoLuong}) cho {px.NguoiNhanKTV}.";
+
+                    var (soDuTruoc, soDuSau) = TaiKhoanKhoHelper.GhiNhanBienDong(
+                        _db,
+                        "XuatKho",
+                        px.MaPX,
+                        +tongTien,
+                        $"Xuất {px.SoLuong} thiết bị cho {px.NguoiNhanKTV} | Cộng +{tongTien:N0}đ vào tài khoản | Cần xuất Excel & in hóa đơn");
+
+                    px.SoDuTruoc = soDuTruoc;
+                    px.SoDuSau = soDuSau;
+                    _db.SaveChanges();
+
+                    TempData["Success"] = $"Xuất thành công {px.ChiTiets.Count} dòng thiết bị (+{tongTien:N0}đ vào tài khoản). Vui lòng in hóa đơn bên dưới!";
                     return RedirectToAction("InPhieuXuat", new { id = px.MaPX });
                 }
             }
 
-            ViewBag.MaTB = new SelectList(_db.ThietBis.OrderBy(t => t.TenTB), "MaTB", "TenTB", px.MaTB);
-            ViewBag.ThietBis = _db.ThietBis.OrderBy(t => t.TenTB).ToList();
+            var thietBis = _db.ThietBis.OrderBy(t => t.MaCode ?? "").ThenBy(t => t.TenTB).ToList();
+            ViewBag.MaTB = new SelectList(thietBis, "MaTB", "TenTB", px.MaTB);
+            ViewBag.ThietBis = thietBis;
             ViewBag.KtvNames = _db.NguoiDungs
                 .Where(u => u.VaiTro == "KTV" && u.HoatDong)
                 .OrderBy(u => u.TenDangNhap)
@@ -342,6 +393,7 @@ namespace QuanLyKhoFPT.Controllers
                 .ToList();
             ViewBag.NextMaHopDong = OrderCodeHelper.GetNextOrderCode(_db);
             ViewBag.LastApprovedCode = OrderCodeHelper.GetLastApprovedOrderCode(_db);
+            ViewBag.SoDuTaiKhoan = TaiKhoanKhoHelper.GetSoDuThuKho(_db);
             return View(px);
         }
 
@@ -358,6 +410,8 @@ namespace QuanLyKhoFPT.Controllers
             ViewBag.DenNgay = denNgay?.ToString("yyyy-MM-dd");
             ViewBag.PhieuNhaps = nhaps;
             ViewBag.PhieuXuats = xuats;
+            ViewBag.SoDuTaiKhoan = TaiKhoanKhoHelper.GetSoDuThuKho(_db);
+            ViewBag.ChuaXuatExcelCount = _db.ThongBaoKhos.Count(t => !t.DaXuatExcel);
 
             return View();
         }
@@ -370,19 +424,22 @@ namespace QuanLyKhoFPT.Controllers
             var filter = string.IsNullOrEmpty(loaiPhieu) ? "all" : loaiPhieu;
 
             var sb = new StringBuilder();
-            sb.AppendLine("LoaiPhieu,MaPhieu,NgayGio,ThietBi,SoLuong,DoiTac_KTV,GhiChu");
+            sb.AppendLine("LoaiPhieu,MaHoaDon,NgayGio,ThietBi,SoLuong,BienDongTaiKhoanVND,SoDuSauVND,DoiTac_KTV,GhiChu");
 
             if (filter == "all" || filter == "nhap")
             {
                 foreach (var pn in nhaps)
                 {
+                    var tong = pn.TongTien > 0 ? pn.TongTien : pn.SoLuong * (pn.ThietBi?.DonGia ?? 0);
                     sb.AppendLine(string.Join(",",
                         "NhapKho",
                         $"#PN{pn.MaPN}",
                         pn.NgayNhap.ToString("dd/MM/yyyy HH:mm"),
                         CsvEscape(pn.ThietBi?.TenTB ?? $"TB #{pn.MaTB}"),
                         $"+{pn.SoLuong}",
-                        "Kho FPT",
+                        (-tong).ToString("0"),
+                        pn.SoDuSau.ToString("0"),
+                        CsvEscape(pn.NguoiNhap ?? "Thủ kho FPT"),
                         CsvEscape(pn.GhiChu ?? "")));
                 }
             }
@@ -395,6 +452,7 @@ namespace QuanLyKhoFPT.Controllers
                         ? string.Join(" + ", px.ChiTiets.Select(c => $"{c.SoLuong} {c.ThietBi?.TenTB ?? $"TB #{c.MaTB}"}"))
                         : $"{px.SoLuong} {px.ThietBi?.TenTB ?? $"TB #{px.MaTB}"}";
                     var totalQty = px.ChiTiets.Any() ? px.ChiTiets.Sum(c => c.SoLuong) : px.SoLuong;
+                    var tong = px.TongTien > 0 ? px.TongTien : px.ChiTiets.Sum(c => c.ThanhTien);
 
                     sb.AppendLine(string.Join(",",
                         "XuatKho",
@@ -402,16 +460,187 @@ namespace QuanLyKhoFPT.Controllers
                         px.NgayXuat.ToString("dd/MM/yyyy HH:mm"),
                         CsvEscape(itemsText),
                         $"-{totalQty}",
+                        $"+{tong:0}",
+                        px.SoDuSau.ToString("0"),
                         CsvEscape(px.NguoiNhanKTV),
                         CsvEscape(px.GhiChu ?? "")));
                 }
             }
 
+            // Đánh dấu đã xuất Excel cho các thông báo nếu xuất toàn bộ
+            if (IsThuKho() && filter == "all" && string.IsNullOrWhiteSpace(keyword) && !tuNgay.HasValue && !denNgay.HasValue)
+            {
+                foreach (var tb in _db.ThongBaoKhos.Where(t => !t.DaXuatExcel).ToList())
+                {
+                    tb.DaXuatExcel = true;
+                }
+                _db.SaveChanges();
+            }
+
             var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
-            return File(bytes, "text/csv; charset=utf-8", $"LichSuKhoFPT_{DateTime.Now:yyyyMMdd_HHmm}.csv");
+            return File(bytes, "text/csv; charset=utf-8", $"HoaDon_LichSuKhoFPT_{DateTime.Now:yyyyMMdd_HHmm}.csv");
         }
 
-        // In phiếu chi tiết cho từng thiết bị xuất (hỗ trợ nhiều dòng Combo)
+        // Xuất Excel (CSV) riêng 1 hóa đơn Nhập kho
+        public IActionResult ExportPhieuNhapCsv(int id)
+        {
+            if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
+            var pn = _db.PhieuNhaps.Include(p => p.ThietBi).ThenInclude(t => t!.LoaiThietBi).FirstOrDefault(p => p.MaPN == id);
+            if (pn == null) return RedirectToAction("LichSu");
+
+            var donGia = pn.DonGia > 0 ? pn.DonGia : (pn.ThietBi?.DonGia ?? 0);
+            var tong = pn.TongTien > 0 ? pn.TongTien : pn.SoLuong * donGia;
+            var code = string.IsNullOrWhiteSpace(pn.ThietBi?.MaCode) ? $"TB{pn.MaTB:D2}" : pn.ThietBi!.MaCode!;
+
+            var sb = new StringBuilder();
+            sb.AppendLine("MaHoaDon,LoaiGiaoDich,NgayNhap,NguoiThucHien,MaThietBi,TenThietBi,DonViTinh,SoLuong,DonGiaVND,ThanhTienVND,BienDongTaiKhoanVND,SoDuTruocVND,SoDuSauVND,GhiChu");
+            sb.AppendLine(string.Join(",",
+                $"#PN{pn.MaPN}",
+                "NhapKho",
+                pn.NgayNhap.ToString("dd/MM/yyyy HH:mm"),
+                CsvEscape(pn.NguoiNhap ?? "Thủ kho FPT"),
+                CsvEscape(code),
+                CsvEscape(pn.ThietBi?.TenTB ?? ""),
+                CsvEscape(pn.ThietBi?.DonViTinh ?? "Cái"),
+                pn.SoLuong.ToString(),
+                donGia.ToString("0"),
+                tong.ToString("0"),
+                (-tong).ToString("0"),
+                pn.SoDuTruoc.ToString("0"),
+                pn.SoDuSau.ToString("0"),
+                CsvEscape(pn.GhiChu ?? "")));
+
+            MarkNotificationExported("NhapKho", id);
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+            return File(bytes, "text/csv; charset=utf-8", $"HoaDon_NhapKho_PN{pn.MaPN}.csv");
+        }
+
+        // Xuất Excel (CSV) riêng 1 hóa đơn Xuất kho
+        public IActionResult ExportPhieuXuatCsv(int id)
+        {
+            if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
+            var px = _db.PhieuXuats
+                .Include(p => p.ThietBi)
+                .Include(p => p.ChiTiets).ThenInclude(c => c.ThietBi)
+                .FirstOrDefault(p => p.MaPX == id);
+            if (px == null) return RedirectToAction("LichSu");
+
+            var sb = new StringBuilder();
+            sb.AppendLine("MaHoaDon,LoaiGiaoDich,NgayXuat,ThuKhoXuat,KTVNhan,MaThietBi,TenThietBi,Serial,DonViTinh,SoLuong,DonGiaVND,ThanhTienVND,TongBienDongTaiKhoanVND,SoDuTruocVND,SoDuSauVND,GhiChu");
+
+            var tongPhieu = px.TongTien > 0 ? px.TongTien : px.ChiTiets.Sum(c => c.ThanhTien);
+            if (px.ChiTiets.Any())
+            {
+                foreach (var c in px.ChiTiets)
+                {
+                    var code = string.IsNullOrWhiteSpace(c.ThietBi?.MaCode) ? $"TB{c.MaTB:D2}" : c.ThietBi!.MaCode!;
+                    var dg = c.DonGia > 0 ? c.DonGia : (c.ThietBi?.DonGia ?? 0);
+                    var tt = c.ThanhTien > 0 ? c.ThanhTien : c.SoLuong * dg;
+                    sb.AppendLine(string.Join(",",
+                        $"#PX{px.MaPX}",
+                        "XuatKho",
+                        px.NgayXuat.ToString("dd/MM/yyyy HH:mm"),
+                        CsvEscape(px.NguoiXuat ?? "Thủ kho FPT"),
+                        CsvEscape(px.NguoiNhanKTV),
+                        CsvEscape(code),
+                        CsvEscape(c.ThietBi?.TenTB ?? ""),
+                        CsvEscape(c.SerialList ?? ""),
+                        CsvEscape(c.ThietBi?.DonViTinh ?? "Cái"),
+                        c.SoLuong.ToString(),
+                        dg.ToString("0"),
+                        tt.ToString("0"),
+                        $"+{tongPhieu:0}",
+                        px.SoDuTruoc.ToString("0"),
+                        px.SoDuSau.ToString("0"),
+                        CsvEscape(px.GhiChu ?? "")));
+                }
+            }
+            else
+            {
+                var dg = px.ThietBi?.DonGia ?? 0;
+                var tt = tongPhieu > 0 ? tongPhieu : px.SoLuong * dg;
+                sb.AppendLine(string.Join(",",
+                    $"#PX{px.MaPX}",
+                    "XuatKho",
+                    px.NgayXuat.ToString("dd/MM/yyyy HH:mm"),
+                    CsvEscape(px.NguoiXuat ?? "Thủ kho FPT"),
+                    CsvEscape(px.NguoiNhanKTV),
+                    $"TB{(px.MaTB ?? 0):D2}",
+                    CsvEscape(px.ThietBi?.TenTB ?? ""),
+                    "",
+                    CsvEscape(px.ThietBi?.DonViTinh ?? "Cái"),
+                    px.SoLuong.ToString(),
+                    dg.ToString("0"),
+                    tt.ToString("0"),
+                    $"+{tt:0}",
+                    px.SoDuTruoc.ToString("0"),
+                    px.SoDuSau.ToString("0"),
+                    CsvEscape(px.GhiChu ?? "")));
+            }
+
+            MarkNotificationExported("XuatKho", id);
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+            return File(bytes, "text/csv; charset=utf-8", $"HoaDon_XuatKho_PX{px.MaPX}.csv");
+        }
+
+        // Xuất Excel toàn bộ biến động tài khoản mới thông báo cho Thủ kho
+        public IActionResult ExportThongBaoExcel()
+        {
+            if (!IsLoggedIn() || !IsThuKho()) return RedirectToAction("Index");
+
+            var logs = _db.ThongBaoKhos
+                .OrderByDescending(t => t.NgayTao)
+                .ToList();
+
+            var sb = new StringBuilder();
+            sb.AppendLine("MaThongBao,NgayGio,LoaiGiaoDich,MaHoaDon,TieuDe,NoiDung,BienDongTaiKhoanVND,SoDuSauVND,TrangThaiXuatExcel");
+            foreach (var l in logs)
+            {
+                var maHd = l.LoaiGiaoDich == "NhapKho" ? $"#PN{l.MaPhieu}" : $"#PX{l.MaPhieu}";
+                var bienDong = l.SoTienBienDong >= 0 ? $"+{l.SoTienBienDong:0}" : l.SoTienBienDong.ToString("0");
+                sb.AppendLine(string.Join(",",
+                    $"#TBao{l.MaTBao}",
+                    l.NgayTao.ToString("dd/MM/yyyy HH:mm"),
+                    l.LoaiGiaoDich,
+                    maHd,
+                    CsvEscape(l.TieuDe),
+                    CsvEscape(l.NoiDung),
+                    bienDong,
+                    l.SoDuSau.ToString("0"),
+                    l.DaXuatExcel ? "Da xuat" : "Moi xuat"));
+                l.DaXuatExcel = true;
+            }
+            _db.SaveChanges();
+
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+            return File(bytes, "text/csv; charset=utf-8", $"BienDongTaiKhoanKhoFPT_{DateTime.Now:yyyyMMdd_HHmm}.csv");
+        }
+
+        // In hóa đơn Nhập kho chi tiết
+        public IActionResult InPhieuNhap(int id)
+        {
+            if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
+
+            var pn = _db.PhieuNhaps
+                .Include(p => p.ThietBi)
+                .ThenInclude(t => t!.LoaiThietBi)
+                .FirstOrDefault(p => p.MaPN == id);
+
+            if (pn == null)
+            {
+                TempData["Error"] = "Không tìm thấy hóa đơn nhập kho cần in!";
+                return RedirectToAction("LichSu");
+            }
+
+            if (pn.MaYC.HasValue)
+            {
+                ViewBag.YeuCau = _db.YeuCauXuats.FirstOrDefault(y => y.MaYC == pn.MaYC.Value);
+            }
+
+            return View(pn);
+        }
+
+        // In hóa đơn Xuất kho chi tiết cho từng thiết bị xuất (hỗ trợ nhiều dòng Combo)
         public IActionResult InPhieuXuat(int id)
         {
             if (!IsLoggedIn()) return RedirectToAction("Login", "Account");
@@ -426,7 +655,7 @@ namespace QuanLyKhoFPT.Controllers
 
             if (px == null)
             {
-                TempData["Error"] = "Không tìm thấy phiếu xuất kho cần in!";
+                TempData["Error"] = "Không tìm thấy hóa đơn xuất kho cần in!";
                 return RedirectToAction("LichSu");
             }
 
@@ -435,8 +664,19 @@ namespace QuanLyKhoFPT.Controllers
                 ViewBag.YeuCau = _db.YeuCauXuats.FirstOrDefault(y => y.MaYC == px.MaYC.Value);
             }
 
-            ViewBag.NextMaHopDong = OrderCodeHelper.GetNextOrderCode(_db);
             return View(px);
+        }
+
+        private void MarkNotificationExported(string loaiGiaoDich, int maPhieu)
+        {
+            var items = _db.ThongBaoKhos
+                .Where(t => !t.DaXuatExcel && t.LoaiGiaoDich == loaiGiaoDich && t.MaPhieu == maPhieu)
+                .ToList();
+            if (items.Any())
+            {
+                items.ForEach(t => t.DaXuatExcel = true);
+                _db.SaveChanges();
+            }
         }
 
         private (List<PhieuNhap> Nhaps, List<PhieuXuat> Xuats) QueryLichSu(string? keyword, DateTime? tuNgay, DateTime? denNgay)

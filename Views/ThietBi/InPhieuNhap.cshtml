@@ -65,9 +65,18 @@
             <div class="col-md-6">
                 <div class="p-3 bg-light rounded border h-100">
                     <div class="text-muted mb-1">Hạch toán tài khoản quỹ kho</div>
-                    <div><strong>Số dư trước giao dịch:</strong> @Model.SoDuTruoc.ToString("N0")đ</div>
-                    <div><strong>Trừ tiền nhập hàng:</strong> <span class="text-danger fw-bold">-@tongTien.ToString("N0")đ</span></div>
-                    <div><strong>Số dư tài khoản sau nhập:</strong> <span class="fw-bold text-primary">@Model.SoDuSau.ToString("N0")đ</span></div>
+                    @if (Model.SoDuTruoc == 0 && Model.SoDuSau == 0 && tongTien > 0)
+                    {
+                        <div><strong>Số dư trước giao dịch:</strong> <span class="text-muted">— (Phiếu trước nâng cấp quỹ)</span></div>
+                        <div><strong>Giá trị nhập hàng:</strong> <span class="text-danger fw-bold">-@tongTien.ToString("N0")đ</span></div>
+                        <div><strong>Số dư tài khoản sau nhập:</strong> <span class="text-muted">—</span></div>
+                    }
+                    else
+                    {
+                        <div><strong>Số dư trước giao dịch:</strong> @Model.SoDuTruoc.ToString("N0")đ</div>
+                        <div><strong>Trừ tiền nhập hàng:</strong> <span class="text-danger fw-bold">-@tongTien.ToString("N0")đ</span></div>
+                        <div><strong>Số dư tài khoản sau nhập:</strong> <span class="fw-bold text-primary">@Model.SoDuSau.ToString("N0")đ</span></div>
+                    }
                 </div>
             </div>
         </div>

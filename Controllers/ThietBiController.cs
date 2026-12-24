@@ -664,6 +664,7 @@ namespace QuanLyKhoFPT.Controllers
                 ViewBag.YeuCau = _db.YeuCauXuats.FirstOrDefault(y => y.MaYC == px.MaYC.Value);
             }
 
+            ViewBag.NextMaHopDong = OrderCodeHelper.GetNextOrderCode(_db);
             return View(px);
         }
 

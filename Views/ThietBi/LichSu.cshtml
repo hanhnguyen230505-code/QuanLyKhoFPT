@@ -112,7 +112,7 @@
                         {
                             var tienNhap = pn.TongTien > 0 ? pn.TongTien : (pn.ThietBi?.DonGia ?? 0m) * pn.SoLuong;
                             <tr>
-                                <td class="ps-3 fw-semibold text-muted">#PN@pn.MaPN</td>
+                                <td class="ps-3 fw-semibold text-muted">#PN@(pn.MaPN)</td>
                                 <td>@pn.NgayNhap.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td class="fw-semibold">@(pn.ThietBi?.TenTB ?? $"TB #{pn.MaTB}")</td>
                                 <td class="text-end fw-bold text-success">
@@ -182,7 +182,7 @@
                                     : (px.ThietBi?.DonGia ?? 0m) * px.SoLuong);
 
                             <tr>
-                                <td class="ps-3 fw-semibold text-muted">#PX@px.MaPX</td>
+                                <td class="ps-3 fw-semibold text-muted">#PX@(px.MaPX)</td>
                                 <td>@px.NgayXuat.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td>
                                     @foreach (var line in lines)

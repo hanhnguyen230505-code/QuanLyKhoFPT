@@ -32,8 +32,15 @@ namespace QuanLyKhoFPT.Controllers
             ViewBag.TongKTV = _db.NguoiDungs.Count(u => u.VaiTro == "KTV" && u.HoatDong);
             ViewBag.SoDuTaiKhoan = Helpers.TaiKhoanKhoHelper.GetSoDuThuKho(_db);
             ViewBag.ChuaXuatExcelCount = _db.ThongBaoKhos.Count(t => !t.DaXuatExcel);
-            ViewBag.TongChiNhap = phieuNhaps.Sum(p => p.TongTien > 0 ? p.TongTien : p.SoLuong * (thietBis.FirstOrDefault(t => t.MaTB == p.MaTB)?.DonGia ?? 0));
-            ViewBag.TongThuXuat = phieuXuats.Sum(p => p.TongTien > 0 ? p.TongTien : p.ChiTiets.Sum(c => c.ThanhTien));
+            var giaMap = thietBis.ToDictionary(t => t.MaTB, t => t.DonGia);
+            ViewBag.TongChiNhap = phieuNhaps.Sum(p =>
+                p.TongTien > 0 ? p.TongTien : p.SoLuong * giaMap.GetValueOrDefault(p.MaTB, 0m));
+            ViewBag.TongThuXuat = phieuXuats.Sum(p =>
+                p.TongTien > 0
+                    ? p.TongTien
+                    : (p.ChiTiets.Any()
+                        ? p.ChiTiets.Sum(c => c.ThanhTien > 0 ? c.ThanhTien : c.SoLuong * giaMap.GetValueOrDefault(c.MaTB, 0m))
+                        : p.SoLuong * giaMap.GetValueOrDefault(p.MaTB ?? 0, 0m)));
 
             // Biểu đồ Nhập / Xuất 7 ngày gần nhất
             var days = Enumerable.Range(-6, 7).Select(offset => DateTime.Today.AddDays(offset)).ToList();
@@ -66,9 +73,9 @@ namespace QuanLyKhoFPT.Controllers
                 .Take(5)
                 .ToList();
 
-            // Thiết bị sắp hết hàng
+            // Thiết bị sắp hết hàng (cùng ngưỡng <= 10 với KPI và danh mục thiết bị)
             ViewBag.SapHetItems = thietBis
-                .Where(t => t.SoLuongTon <= 15)
+                .Where(t => t.SoLuongTon <= 10)
                 .OrderBy(t => t.SoLuongTon)
                 .Take(6)
                 .ToList();

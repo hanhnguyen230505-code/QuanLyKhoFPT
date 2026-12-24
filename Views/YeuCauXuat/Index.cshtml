@@ -120,7 +120,7 @@
                         decimal uocTinhTien = lines.Sum(l => l.Gia * l.SL);
 
                         <tr class="@(yc.TrangThai == "ChoDuyet" ? "table-warning bg-opacity-25" : "")">
-                            <td class="ps-3 fw-semibold text-muted">#YC@yc.MaYC</td>
+                            <td class="ps-3 fw-semibold text-muted">#YC@(yc.MaYC)</td>
                             <td class="small">
                                 <div>@yc.NgayYeuCau.ToString("dd/MM/yyyy")</div>
                                 <div class="text-muted">@yc.NgayYeuCau.ToString("HH:mm")</div>
@@ -199,7 +199,7 @@
                                     <div class="d-inline-flex gap-1">
                                         <a asp-controller="ThietBi" asp-action="InPhieuNhap" asp-route-id="@yc.MaPN"
                                            class="btn btn-outline-success btn-sm">
-                                            In HĐ (#PN@yc.MaPN)
+                                            In HĐ (#PN@(yc.MaPN))
                                         </a>
                                         <a asp-controller="ThietBi" asp-action="ExportPhieuNhapCsv" asp-route-id="@yc.MaPN"
                                            class="btn btn-outline-dark btn-sm">
@@ -212,7 +212,7 @@
                                     <div class="d-inline-flex gap-1">
                                         <a asp-controller="ThietBi" asp-action="InPhieuXuat" asp-route-id="@yc.MaPX"
                                            class="btn btn-outline-primary btn-sm">
-                                            In HĐ (#PX@yc.MaPX)
+                                            In HĐ (#PX@(yc.MaPX))
                                         </a>
                                         <a asp-controller="ThietBi" asp-action="ExportPhieuXuatCsv" asp-route-id="@yc.MaPX"
                                            class="btn btn-outline-dark btn-sm">

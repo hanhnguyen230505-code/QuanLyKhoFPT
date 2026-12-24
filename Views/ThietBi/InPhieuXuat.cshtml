@@ -44,13 +44,13 @@
 
 <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-3 no-print">
     <div>
-        <strong>Yêu cầu in hóa đơn:</strong> Hóa đơn xuất kho <strong>#PX@Model.MaPX</strong> đã cộng <strong class="text-success">+@tongTien.ToString("N0")đ</strong> vào tài khoản Thủ kho và gửi thông báo xuất Excel. Vui lòng in hoặc xuất Excel hóa đơn bên dưới.
+        <strong>Yêu cầu in hóa đơn:</strong> Hóa đơn xuất kho <strong>#PX@(Model.MaPX)</strong> đã cộng <strong class="text-success">+@tongTien.ToString("N0")đ</strong> vào tài khoản Thủ kho và gửi thông báo xuất Excel. Vui lòng in hoặc xuất Excel hóa đơn bên dưới.
     </div>
 </div>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
     <div>
-        <h3 class="fw-bold mb-0">Hóa đơn xuất kho chi tiết #PX@Model.MaPX</h3>
+        <h3 class="fw-bold mb-0">Hóa đơn xuất kho chi tiết #PX@(Model.MaPX)</h3>
         <div class="text-muted small">Chứng từ bàn giao thiết bị và biến động tài khoản quỹ kho</div>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -77,11 +77,11 @@
                 <div class="small text-muted">Hóa đơn bàn giao thiết bị triển khai lắp đặt / bảo trì</div>
             </div>
             <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
-                <div class="fw-bold fs-5">Số hóa đơn: #PX@Model.MaPX</div>
+                <div class="fw-bold fs-5">Số hóa đơn: #PX@(Model.MaPX)</div>
                 <div class="small text-muted">Ngày xuất: @Model.NgayXuat.ToString("dd/MM/yyyy HH:mm")</div>
                 @if (Model.MaYC.HasValue)
                 {
-                    <div class="small text-muted">Theo yêu cầu: #YC@Model.MaYC.Value</div>
+                    <div class="small text-muted">Theo yêu cầu: #YC@(Model.MaYC.Value)</div>
                 }
             </div>
         </div>

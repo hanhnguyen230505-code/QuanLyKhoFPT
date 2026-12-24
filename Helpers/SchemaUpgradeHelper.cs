@@ -92,9 +92,22 @@ namespace QuanLyKhoFPT.Helpers
             // Đọc về C# trước để tránh lệch kiểu TEXT '0' vs '0.0' trên SQLite khi cột DonGia mới được ALTER TABLE thêm vào
             foreach (var tb in db.ThietBis.ToList())
             {
-                if (tb.DonGia <= 0m && !string.IsNullOrEmpty(tb.MaCode) && defaultPrices.TryGetValue(tb.MaCode.Trim(), out var price))
+                var code = tb.MaCode?.Trim();
+                if (tb.DonGia <= 0m && !string.IsNullOrEmpty(code) && defaultPrices.TryGetValue(code, out var price))
                 {
                     tb.DonGia = price;
+                    changed = true;
+                }
+                if (string.Equals(code, "TB01", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(tb.TenTB?.Trim(), "Modem Wi-Fi 6 băng tần kép", StringComparison.OrdinalIgnoreCase))
+                {
+                    tb.TenTB = "Modem Wi-Fi 6 AX3000GZ";
+                    changed = true;
+                }
+                else if (string.Equals(code, "TB02", StringComparison.OrdinalIgnoreCase) &&
+                         string.Equals(tb.TenTB?.Trim(), "Access Point / Wi-Fi 6 Mesh", StringComparison.OrdinalIgnoreCase))
+                {
+                    tb.TenTB = "Access Point Wi-Fi 6 AX3000AZ";
                     changed = true;
                 }
             }

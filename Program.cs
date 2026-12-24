@@ -111,7 +111,7 @@ using (var scope = app.Services.CreateScope())
         var tb01 = new ThietBi
         {
             MaCode = "TB01",
-            TenTB = "Modem Wi-Fi 6 băng tần kép",
+            TenTB = "Modem Wi-Fi 6 AX3000GZ",
             DonViTinh = "Cái",
             SoLuongTon = 50,
             DonGia = 550000m,
@@ -124,7 +124,7 @@ using (var scope = app.Services.CreateScope())
         var tb02 = new ThietBi
         {
             MaCode = "TB02",
-            TenTB = "Access Point / Wi-Fi 6 Mesh",
+            TenTB = "Access Point Wi-Fi 6 AX3000AZ",
             DonViTinh = "Cái",
             SoLuongTon = 35,
             DonGia = 450000m,
